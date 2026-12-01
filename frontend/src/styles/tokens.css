@@ -1,0 +1,84 @@
+/*
+ * Design Tokens — NUPEE Institucional
+ * Estética de editorial científico contemporâneo.
+ * Paleta base sujeita à validação institucional (Issue #4 / Issue #5).
+ */
+:root {
+  /* Paleta institucional principal */
+  --color-primary: #0c448d;
+  --color-primary-dark: #082f63;
+  --color-navy-deep: #051f42;
+  --color-accent: #6b121b;
+  --color-bg-subtle: #f7f8fa;
+  --color-bg-surface: #ffffff;
+  --color-surface-paper: #fbfcfe;
+
+  /* Variações auxiliares de interação e superfícies */
+  --color-primary-hover: #09356e;
+  --color-primary-tint: #edf3fa;
+  --color-accent-hover: #520d14;
+  --color-accent-tint: #f8ecee;
+
+  /* Hierarquia de texto (contraste WCAG AA/AAA) */
+  --color-text-primary: #141e2e;
+  --color-text-secondary: #3f4b5e;
+  --color-text-muted: #586478;
+  --color-text-on-dark: #ffffff;
+  --color-text-on-dark-muted: #cedbe9;
+  --color-text-on-dark-subtle: #9fb4cc;
+
+  /* Filetes e bordas de precisão */
+  --color-border: #d5dce6;
+  --color-border-strong: #aebbc9;
+  --color-border-on-dark: rgba(255, 255, 255, 0.18);
+  --color-border-on-dark-strong: rgba(255, 255, 255, 0.34);
+
+  /* Foco e acessibilidade */
+  --color-focus-ring: #2563eb;
+  --color-focus-ring-on-dark: #93c5fd;
+
+  /* Tipografia editorial científica */
+  --font-display: 'Newsreader', Georgia, 'Times New Roman', serif;
+  --font-body: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Escala tipográfica responsiva */
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-h1: clamp(2.125rem, 3.6vw + 1.1rem, 3.5rem);
+  --text-h2: clamp(1.625rem, 2.2vw + 1rem, 2.5rem);
+  --text-h3: clamp(1.1875rem, 1vw + 0.9rem, 1.4375rem);
+
+  --leading-display: 1.08;
+  --leading-tight: 1.2;
+  --leading-snug: 1.38;
+  --leading-relaxed: 1.65;
+
+  /* Espaçamentos e container */
+  --container-max: 76rem;
+  --header-height: 4.75rem;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-8: 3rem;
+  --space-10: 4.5rem;
+  --space-12: 6rem;
+
+  /* Geometria editorial (cantos contidos e precisos) */
+  --radius-xs: 0.1875rem;
+  --radius-sm: 0.25rem;
+  --radius-md: 0.375rem;
+
+  --shadow-editorial: 0 18px 40px rgba(5, 31, 66, 0.14);
+  --shadow-subtle: 0 2px 10px rgba(5, 31, 66, 0.05);
+
+  --transition-fast: 160ms ease;
+
+  --z-header: 40;
+  --z-skip-link: 100;
+}
