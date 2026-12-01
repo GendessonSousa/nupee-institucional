@@ -2,7 +2,7 @@
 
 Repositório oficial da nova versão do site institucional e painel administrativo do **Núcleo de Pesquisa e Estudos em Endodontia (NUPEE)**.
 
-> **Status atual:** estrutura inicial do monorepo (Issue #1) e ambiente local de desenvolvimento com PostgreSQL via Docker Compose + diretório local de uploads (Issue #2). Integração JPA, migrations Flyway, autenticação e upload no backend serão implementados nas próximas entregas.
+> **Status atual:** estrutura inicial do monorepo (Issue #1), ambiente local com PostgreSQL via Docker Compose (Issue #2), `.env.example` e pipeline inicial de CI no GitHub Actions (Issue #3). Integração JPA, migrations Flyway, autenticação e upload no backend serão implementados nas próximas entregas.
 
 ---
 
@@ -10,10 +10,14 @@ Repositório oficial da nova versão do site institucional e painel administrati
 
 ```text
 nupee-institucional/
+├── .github/
+│   └── workflows/
+│       └── ci.yml    # Pipeline de CI (backend e frontend)
 ├── backend/          # API REST em Java 21 + Spring Boot (Maven)
 ├── frontend/         # SPA em React + TypeScript + Vite
 ├── uploads/          # Diretório local de fotos para desenvolvimento (arquivos ignorados no Git)
 │   └── team/
+├── .env.example      # Modelo de variáveis de ambiente para desenvolvimento
 ├── compose.yaml      # Infraestrutura local de desenvolvimento (PostgreSQL + volume persistente)
 ├── .gitignore
 ├── LICENSE
@@ -42,14 +46,18 @@ O arquivo [compose.yaml](compose.yaml) prepara:
 
 ### 1. Configurar variáveis de ambiente locais
 
-Crie um arquivo `.env` na raiz do projeto (este arquivo é ignorado pelo `.gitignore` — não versione senhas reais):
+Copie o arquivo modelo `.env.example` para `.env` na raiz do projeto (`.env` é ignorado pelo `.gitignore` — não versione senhas reais) e ajuste o valor de `POSTGRES_PASSWORD`:
 
-```env
-POSTGRES_DB=nupee_dev
-POSTGRES_USER=nupee_dev
-POSTGRES_PASSWORD=defina_uma_senha_local_forte
-POSTGRES_PORT=5432
-```
+- **Windows (PowerShell):**
+  ```powershell
+  Copy-Item .env.example .env
+  ```
+- **Linux / macOS:**
+  ```bash
+  cp .env.example .env
+  ```
+
+Variáveis disponíveis em [.env.example](.env.example):
 
 | Variável | Obrigatória | Padrão | Descrição |
 | :--- | :---: | :---: | :--- |
