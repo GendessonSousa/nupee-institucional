@@ -2,7 +2,7 @@
 
 Repositório oficial da nova versão do site institucional e painel administrativo do **Núcleo de Pesquisa e Estudos em Endodontia (NUPEE)**.
 
-> **Status atual:** estrutura inicial do monorepo (Issue #1), ambiente local com PostgreSQL via Docker Compose (Issue #2), `.env.example` e pipeline inicial de CI no GitHub Actions (Issue #3). Integração JPA, migrations Flyway, autenticação e upload no backend serão implementados nas próximas entregas.
+> **Status atual:** estrutura inicial do monorepo (Issue #1), ambiente local com PostgreSQL via Docker Compose (Issue #2), `.env.example` e pipeline inicial de CI no GitHub Actions (Issue #3), e levantamento de pendências de conteúdo institucional para validação com o NUPEE (Issue #4). Integração JPA, migrations Flyway, autenticação e upload no backend serão implementados nas próximas entregas.
 
 ---
 
@@ -14,6 +14,8 @@ nupee-institucional/
 │   └── workflows/
 │       └── ci.yml    # Pipeline de CI (backend e frontend)
 ├── backend/          # API REST em Java 21 + Spring Boot (Maven)
+├── docs/
+│   └── VALIDACAO_CONTEUDO_INSTITUCIONAL.md  # Checklist de validação com o NUPEE
 ├── frontend/         # SPA em React + TypeScript + Vite
 ├── uploads/          # Diretório local de fotos para desenvolvimento (arquivos ignorados no Git)
 │   └── team/
