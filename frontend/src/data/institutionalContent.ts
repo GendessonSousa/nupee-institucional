@@ -40,4 +40,12 @@ export const INSTITUTIONAL_PRELIMINARY_CONTENT: InstitutionalInfo = {
         'A extensão universitária em Endodontia aproxima a instituição da comunidade por meio de ações educativas, preventivas e assistenciais. Essa integração fortalece a formação acadêmica, amplia o acesso à saúde bucal e promove impacto social positivo.',
     },
   ],
+  mission:
+    'Promover excelência em pesquisa, ensino e extensão em Endodontia, estimulando a produção científica, inovação e formação profissional. Incentivar estudantes e profissionais comprometidos com a ciência, fortalecendo a integração entre conhecimento, tecnologia e prática clínica, com atuação baseada em evidências e responsabilidade social.',
+  vision:
+    'Ser referência nacional em pesquisa e educação continuada em Endodontia, destacando-se pela excelência científica, acadêmica e profissional. Contribuir para o avanço científico e tecnológico da especialidade, fortalecendo a formação e atualização de estudantes e profissionais, por meio da inovação, pesquisa e integração institucional.',
+  values:
+    'Ética e integridade científica, excelência acadêmica e inovação, trabalho colaborativo e compromisso com a educação continuada. Responsabilidade social e valorização da formação profissional, respeito à ciência, à pesquisa e ao desenvolvimento tecnológico, com atuação fundamentada na prática baseada em evidências.',
+  objectives:
+    'Desenvolver pesquisas científicas e incentivar a iniciação científica, apoiando projetos de graduação, mestrado, doutorado e pós-graduação. Promover cursos, workshops, palestras, jornadas e eventos científicos, estimular publicações e fortalecer parcerias nacionais e internacionais, integrando ensino, pesquisa e extensão em benefício da comunidade.',
 };

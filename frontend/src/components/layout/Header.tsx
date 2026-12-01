@@ -11,8 +11,9 @@ export interface NavItem {
 export const SITE_NAV_ITEMS: NavItem[] = [
   { code: '01', label: 'Apresentação', href: '#sobre' },
   { code: '02', label: 'Eixos', href: '#eixos' },
-  { code: '03', label: 'Equipe', href: '#equipe' },
-  { code: '04', label: 'Contato', href: '#contato' },
+  { code: '03', label: 'Diretrizes', href: '#diretrizes' },
+  { code: '04', label: 'Equipe', href: '#equipe' },
+  { code: '05', label: 'Contato', href: '#contato' },
 ];
 
 export function Header() {

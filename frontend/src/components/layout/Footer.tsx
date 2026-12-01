@@ -8,7 +8,7 @@ export function Footer() {
       <Container>
         <div className="nupee-footer__layout">
           <div>
-            <span className="nupee-footer__kicker">04 • Contato e Identidade Institucional</span>
+            <span className="nupee-footer__kicker">05 • Contato e Identidade Institucional</span>
             <p className="nupee-footer__statement">
               Ciência, pesquisa e formação em Endodontia.
             </p>

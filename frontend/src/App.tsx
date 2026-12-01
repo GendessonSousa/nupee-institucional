@@ -6,6 +6,7 @@ import { INSTITUTIONAL_PRELIMINARY_CONTENT } from './data/institutionalContent';
 import { AboutSection } from './sections/AboutSection';
 import { HeroSection } from './sections/HeroSection';
 import { PillarsSection } from './sections/PillarsSection';
+import { PurposeSection } from './sections/PurposeSection';
 import './App.css';
 
 export function App() {
@@ -24,12 +25,14 @@ export function App() {
 
       <PillarsSection pillars={content.pillars} />
 
-      {/* 03. Equipe (espaço estrutural reservado até a Issue #8) */}
+      <PurposeSection info={content} />
+
+      {/* 04. Equipe (espaço estrutural reservado até a Issue #8) */}
       <section id="equipe" className="nupee-team" aria-labelledby="team-title">
         <Container>
           <SectionHeading
             id="team-title"
-            kicker="03 • Equipe de Pesquisa"
+            kicker="04 • Equipe de Pesquisa"
             title={
               <>
                 Estrutura assimétrica para <em>coordenação e discentes</em>.

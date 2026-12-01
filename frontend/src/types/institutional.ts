@@ -11,8 +11,7 @@ export interface InstitutionalPartner {
 }
 
 /**
- * Contrato tipado das informações institucionais exibidas nas seções da Issue #6
- * (Hero, Sobre/Parceiro e Pilares). Será estendido nas próximas issues conforme novas seções.
+ * Contrato tipado das informações institucionais públicas exibidas nas seções da landing page.
  */
 export interface InstitutionalInfo {
   heroEyebrow: string;
@@ -22,4 +21,8 @@ export interface InstitutionalInfo {
   aboutSummary: string;
   partner: InstitutionalPartner;
   pillars: PillarItem[];
+  mission: string;
+  vision: string;
+  values: string;
+  objectives: string;
 }
