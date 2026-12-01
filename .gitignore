@@ -10,6 +10,12 @@ backend/target/
 frontend/node_modules/
 frontend/dist/
 
+# Local development uploads (Issue #2 - dev only)
+uploads/*
+!uploads/team/
+uploads/team/*
+!uploads/team/.gitkeep
+
 # IDEs & OS
 .idea/
 *.iml

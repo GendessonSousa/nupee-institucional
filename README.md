@@ -2,7 +2,7 @@
 
 Repositório oficial da nova versão do site institucional e painel administrativo do **Núcleo de Pesquisa e Estudos em Endodontia (NUPEE)**.
 
-> **Status atual:** estrutura inicial do monorepo (Issue #1). Banco de dados, autenticação e funcionalidades de negócio serão adicionados nas próximas entregas.
+> **Status atual:** estrutura inicial do monorepo (Issue #1) e ambiente local de desenvolvimento com PostgreSQL via Docker Compose + diretório local de uploads (Issue #2). Integração JPA, migrations Flyway, autenticação e upload no backend serão implementados nas próximas entregas.
 
 ---
 
@@ -12,6 +12,9 @@ Repositório oficial da nova versão do site institucional e painel administrati
 nupee-institucional/
 ├── backend/          # API REST em Java 21 + Spring Boot (Maven)
 ├── frontend/         # SPA em React + TypeScript + Vite
+├── uploads/          # Diretório local de fotos para desenvolvimento (arquivos ignorados no Git)
+│   └── team/
+├── compose.yaml      # Infraestrutura local de desenvolvimento (PostgreSQL + volume persistente)
 ├── .gitignore
 ├── LICENSE
 └── README.md
@@ -23,7 +26,71 @@ nupee-institucional/
 
 - **Java 21 (LTS)** (`java -version`)
 - **Node.js 20+** e **npm** (`node -v`, `npm -v`)
+- **Docker** e **Docker Compose** (`docker --version`, `docker compose version`)
 - *Observação:* o backend utiliza o **Maven Wrapper** (`mvnw` / `mvnw.cmd`), não sendo obrigatório ter o Maven instalado globalmente.
+
+---
+
+## Banco de Dados e Armazenamento Local (Docker Compose)
+
+O arquivo [compose.yaml](compose.yaml) prepara:
+- Serviço **PostgreSQL (`postgres:16-alpine`)** para desenvolvimento local, com healthcheck via `pg_isready`.
+- Volume nomeado **`nupee_postgres_data`** para persistência dos dados do banco entre reinicializações.
+- Diretório local **`uploads/team/`** para armazenamento temporário de fotos no desenvolvimento, sem armazenar imagens no banco de dados.
+
+> **Importante:** o diretório local `uploads/` destina-se **exclusivamente ao ambiente de desenvolvimento**. A estratégia de armazenamento de imagens em produção será definida conforme a arquitetura de hospedagem escolhida.
+
+### 1. Configurar variáveis de ambiente locais
+
+Crie um arquivo `.env` na raiz do projeto (este arquivo é ignorado pelo `.gitignore` — não versione senhas reais):
+
+```env
+POSTGRES_DB=nupee_dev
+POSTGRES_USER=nupee_dev
+POSTGRES_PASSWORD=defina_uma_senha_local_forte
+POSTGRES_PORT=5432
+```
+
+| Variável | Obrigatória | Padrão | Descrição |
+| :--- | :---: | :---: | :--- |
+| `POSTGRES_DB` | Sim | — | Nome do banco PostgreSQL de desenvolvimento |
+| `POSTGRES_USER` | Sim | — | Usuário do banco PostgreSQL |
+| `POSTGRES_PASSWORD` | Sim | — | Senha do usuário PostgreSQL |
+| `POSTGRES_PORT` | Não | `5432` | Porta exposta no host para acesso ao PostgreSQL |
+
+### 2. Iniciar o PostgreSQL
+
+```bash
+docker compose up -d
+```
+
+### 3. Verificar se o banco está saudável
+
+```bash
+docker compose ps
+```
+
+A coluna `STATUS` do serviço `postgres` deve exibir `(healthy)`. Para inspecionar o healthcheck em detalhes:
+
+```bash
+docker inspect --format='{{json .State.Health}}' nupee-postgres-dev
+```
+
+### 4. Parar os containers mantendo os dados persistidos
+
+```bash
+docker compose down
+```
+
+O comando `docker compose down` remove o container e a rede, **preservando o volume `nupee_postgres_data`** e o diretório `uploads/`. Ao executar `docker compose up -d` novamente, todos os dados permanecem intactos.
+
+### 5. Remover os dados conscientemente (reset completo)
+
+> **Atenção:** o comando abaixo apaga permanentemente o volume Docker (`nupee_postgres_data`), destruindo todos os dados do banco local.
+
+```bash
+docker compose down -v
+```
 
 ---
 
