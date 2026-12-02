@@ -1,8 +1,14 @@
+import type { InstitutionalContact } from '../../types/institutional';
 import { Container } from '../ui/Container';
 import { SITE_NAV_ITEMS } from './Header';
 import './layout.css';
 
-export function Footer() {
+interface FooterProps {
+  summary: string;
+  contact: InstitutionalContact;
+}
+
+export function Footer({ summary, contact }: FooterProps) {
   return (
     <footer id="contato" className="nupee-footer">
       <Container>
@@ -12,9 +18,9 @@ export function Footer() {
             <p className="nupee-footer__statement">
               Ciência, pesquisa e formação em Endodontia.
             </p>
-            <p className="nupee-footer__note">
-              [CONTEÚDO PROVISÓRIO] Espaço reservado para descrição institucional curta e referência
-              ao vínculo acadêmico após validação com a coordenação do NUPEE.
+            <p className="nupee-footer__note">{summary}</p>
+            <p className="nupee-footer__status">
+              Conteúdo institucional preliminar • Em validação (Issue #4)
             </p>
           </div>
 
@@ -39,16 +45,31 @@ export function Footer() {
 
             <div>
               <h2 className="nupee-footer__heading">Canais Oficiais</h2>
-              <p className="nupee-footer__placeholder">
-                E-mail institucional, redes sociais e localização oficial serão exibidos nesta área
-                na Issue #8 após confirmação.
-              </p>
+              <ul className="nupee-footer__channels">
+                <li>
+                  <span className="nupee-footer__channel-label">E-mail</span>
+                  <a className="nupee-footer__link" href={`mailto:${contact.email}`}>
+                    {contact.email}
+                  </a>
+                </li>
+                <li>
+                  <span className="nupee-footer__channel-label">Instagram</span>
+                  <a
+                    className="nupee-footer__link"
+                    href={contact.instagramUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {contact.instagramHandle}
+                  </a>
+                </li>
+              </ul>
             </div>
           </div>
         </div>
 
         <div className="nupee-footer__colophon">
-          <p>NUPEE Institucional — Direção visual base (Issue #5)</p>
+          <p>NUPEE — Núcleo de Pesquisa e Estudos em Endodontia</p>
           <p>
             Imagens científicas (Wikimedia Commons): CC BY 4.0 (O. Dugornay/Ifremer) e CC BY-SA 4.0
             (Endodontist NYC; Daood et al.)

@@ -44,10 +44,17 @@
   color: var(--color-primary);
 }
 
+.nupee-brand__logo {
+  width: 2.75rem;
+  height: 2.75rem;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
 .nupee-brand__sigla {
   flex-shrink: 0;
   font-family: var(--font-display);
-  font-size: 1.5rem;
+  font-size: 1.45rem;
   font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1;
@@ -56,16 +63,27 @@
 }
 
 .nupee-brand__divider {
+  display: none;
   width: 1px;
-  height: 1.75rem;
+  height: 1.5rem;
   background-color: var(--color-border-strong);
   flex-shrink: 0;
 }
 
 .nupee-brand__meta {
-  display: flex;
+  display: none;
   flex-direction: column;
   min-width: 0;
+}
+
+@media (min-width: 23.25rem) {
+  .nupee-brand__divider {
+    display: block;
+  }
+
+  .nupee-brand__meta {
+    display: flex;
+  }
 }
 
 .nupee-brand__title {
@@ -73,20 +91,6 @@
   font-weight: 600;
   line-height: 1.25;
   color: var(--color-text-primary);
-}
-
-.nupee-brand__tag {
-  display: none;
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  line-height: 1.25;
-  color: var(--color-accent);
-}
-
-@media (min-width: 30.0625rem) {
-  .nupee-brand__tag {
-    display: block;
-  }
 }
 
 /* Navegação desktop (>= 1024px) */
@@ -97,10 +101,16 @@
 .nupee-nav-desktop__list {
   display: flex;
   align-items: center;
-  gap: var(--space-6);
+  gap: var(--space-5);
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+@media (min-width: 72rem) {
+  .nupee-nav-desktop__list {
+    gap: var(--space-6);
+  }
 }
 
 .nupee-nav-desktop__link {
@@ -268,6 +278,13 @@
   max-width: 44ch;
 }
 
+.nupee-footer__status {
+  margin-top: var(--space-3);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--color-text-on-dark-subtle);
+}
+
 .nupee-footer__columns {
   display: grid;
   grid-template-columns: 1fr;
@@ -290,7 +307,8 @@
   color: var(--color-text-on-dark-subtle);
 }
 
-.nupee-footer__list {
+.nupee-footer__list,
+.nupee-footer__channels {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
@@ -299,23 +317,32 @@
   list-style: none;
 }
 
+.nupee-footer__channels {
+  gap: var(--space-3);
+}
+
+.nupee-footer__channel-label {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-on-dark-subtle);
+  margin-bottom: 0.125rem;
+}
+
 .nupee-footer__link {
   display: inline-block;
   padding-block: 0.125rem;
   color: var(--color-text-on-dark);
   font-size: var(--text-sm);
   text-decoration: none;
+  overflow-wrap: anywhere;
 }
 
 .nupee-footer__link:hover {
   color: var(--color-text-on-dark-muted);
   text-decoration: underline;
-}
-
-.nupee-footer__placeholder {
-  color: var(--color-text-on-dark-muted);
-  font-size: var(--text-sm);
-  line-height: var(--leading-relaxed);
 }
 
 .nupee-footer__colophon {

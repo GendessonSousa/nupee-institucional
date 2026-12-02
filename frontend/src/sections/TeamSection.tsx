@@ -1,0 +1,238 @@
+import { Container } from '../components/ui/Container';
+import { EndodonticMotif } from '../components/ui/EndodonticMotif';
+import { SectionHeading } from '../components/ui/SectionHeading';
+import type {
+  TeamGroupCopy,
+  TeamGroupPhoto,
+  TeamMember,
+  TeamSectionContent,
+} from '../types/team';
+import './TeamSection.css';
+
+interface TeamSectionProps {
+  members: TeamMember[];
+  groupPhoto?: TeamGroupPhoto;
+  content?: TeamSectionContent;
+}
+
+const DEFAULT_TEAM_CONTENT: TeamSectionContent = {
+  kicker: '04 • Equipe de Pesquisa',
+  subtitle: 'Registro coletivo da equipe e relação de integrantes por atuação.',
+  faculty: {
+    kicker: 'Docentes',
+    title: 'Corpo docente participante',
+  },
+  students: {
+    kicker: 'Discentes',
+    title: 'Discentes pesquisadores',
+  },
+};
+
+function formatDisplayIndex(position: number): string {
+  return String(position).padStart(2, '0');
+}
+
+function renderDirectoryPanel(
+  groupKey: 'faculty' | 'students',
+  copy: TeamGroupCopy,
+  groupMembers: TeamMember[],
+) {
+  if (groupMembers.length === 0) {
+    return null;
+  }
+
+  const listClassName =
+    groupMembers.length > 1
+      ? 'nupee-team__member-list nupee-team__member-list--two-col'
+      : 'nupee-team__member-list';
+
+  return (
+    <div className="nupee-team__panel" data-team-group={groupKey}>
+      <div className="nupee-team__panel-head">
+        <span className="nupee-team__panel-kicker">{copy.kicker}</span>
+        <h3 className="nupee-team__panel-title">{copy.title}</h3>
+        {copy.note ? <p className="nupee-team__panel-note">{copy.note}</p> : null}
+      </div>
+
+      <ol className={listClassName}>
+        {groupMembers.map((member, index) => (
+          <li key={member.id} className="nupee-team__member-item">
+            {member.photoUrl ? (
+              <img
+                className="nupee-team__member-photo"
+                src={member.photoUrl}
+                alt={`Foto de ${member.name}`}
+              />
+            ) : (
+              <span className="nupee-team__member-index" aria-hidden="true">
+                {formatDisplayIndex(index + 1)}
+              </span>
+            )}
+            <div className="nupee-team__member-body">
+              <span className="nupee-team__member-name">{member.name}</span>
+              {member.role ? <span className="nupee-team__member-meta">{member.role}</span> : null}
+              {member.bio ? <p className="nupee-team__member-bio">{member.bio}</p> : null}
+              {member.links?.lattesUrl ? (
+                <a
+                  className="nupee-team__member-link"
+                  href={member.links.lattesUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Currículo Lattes
+                </a>
+              ) : null}
+            </div>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+export function TeamSection({
+  members,
+  groupPhoto,
+  content = DEFAULT_TEAM_CONTENT,
+}: TeamSectionProps) {
+  const activeMembers = members
+    .filter((member) => member.active)
+    .sort((a, b) => a.displayOrder - b.displayOrder || a.name.localeCompare(b.name, 'pt-BR'));
+
+  const coordinators = activeMembers.filter(
+    (member) => member.category === 'FACULTY' && Boolean(member.isCoordinator),
+  );
+  const facultyMembers = activeMembers.filter(
+    (member) => member.category === 'FACULTY' && !member.isCoordinator,
+  );
+  const students = activeMembers.filter((member) => member.category === 'STUDENT');
+
+  const hasCoordinators = coordinators.length > 0;
+  const hasDirectoryPanels = facultyMembers.length > 0 || students.length > 0;
+  const hasActiveMembers = hasCoordinators || hasDirectoryPanels;
+
+  const layoutClass =
+    hasCoordinators && hasDirectoryPanels
+      ? 'nupee-team__layout'
+      : 'nupee-team__layout nupee-team__layout--single';
+
+  const leadsClass =
+    !hasDirectoryPanels && coordinators.length > 1
+      ? 'nupee-team__leads nupee-team__leads--grid'
+      : 'nupee-team__leads';
+
+  return (
+    <section id="equipe" className="nupee-team" aria-labelledby="team-title">
+      <Container>
+        <div className="nupee-team__header">
+          <SectionHeading
+            id="team-title"
+            kicker={content.kicker}
+            title={
+              <>
+                Coordenação, docentes e <em>discentes pesquisadores</em>.
+              </>
+            }
+            subtitle={content.subtitle}
+          />
+          {content.provisionalNote ? (
+            <span className="nupee-provisional-note">{content.provisionalNote}</span>
+          ) : null}
+        </div>
+
+        {groupPhoto ? (
+          <figure className="nupee-team__group-figure">
+            <img
+              className="nupee-team__group-img"
+              src={groupPhoto.src}
+              alt={groupPhoto.alt}
+            />
+            {groupPhoto.caption || groupPhoto.sourceLabel ? (
+              <figcaption className="nupee-team__group-caption">
+                {groupPhoto.caption ? <span>{groupPhoto.caption}</span> : null}
+                {groupPhoto.sourceLabel ? <span>{groupPhoto.sourceLabel}</span> : null}
+              </figcaption>
+            ) : null}
+          </figure>
+        ) : null}
+
+        {hasActiveMembers ? (
+          <div className={layoutClass}>
+            {hasCoordinators ? (
+              <div className={leadsClass}>
+                {coordinators.map((coordinator) => {
+                  const hasFooter = Boolean(
+                    coordinator.links?.lattesUrl || content.coordinatorBadge,
+                  );
+
+                  return (
+                    <article
+                      key={coordinator.id}
+                      className="nupee-team__lead"
+                      aria-labelledby={`team-coordinator-${coordinator.id}`}
+                    >
+                      <div>
+                        <div className="nupee-team__lead-top">
+                          <div>
+                            {coordinator.role ? (
+                              <span className="nupee-team__lead-kicker">{coordinator.role}</span>
+                            ) : null}
+                            <h3
+                              id={`team-coordinator-${coordinator.id}`}
+                              className="nupee-team__lead-name"
+                            >
+                              {coordinator.name}
+                            </h3>
+                          </div>
+                          {coordinator.photoUrl ? (
+                            <img
+                              className="nupee-team__lead-photo"
+                              src={coordinator.photoUrl}
+                              alt={`Retrato de ${coordinator.name}`}
+                            />
+                          ) : (
+                            <EndodonticMotif className="nupee-team__lead-motif" />
+                          )}
+                        </div>
+                        {coordinator.bio ? (
+                          <p className="nupee-team__lead-bio">{coordinator.bio}</p>
+                        ) : null}
+                      </div>
+
+                      {hasFooter ? (
+                        <div className="nupee-team__lead-footer">
+                          {coordinator.links?.lattesUrl ? (
+                            <a
+                              className="nupee-team__lead-link"
+                              href={coordinator.links.lattesUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              Currículo Lattes
+                            </a>
+                          ) : null}
+                          {content.coordinatorBadge ? (
+                            <span className="nupee-team__lead-tag">
+                              {content.coordinatorBadge}
+                            </span>
+                          ) : null}
+                        </div>
+                      ) : null}
+                    </article>
+                  );
+                })}
+              </div>
+            ) : null}
+
+            {hasDirectoryPanels ? (
+              <div className="nupee-team__directory-stack">
+                {renderDirectoryPanel('faculty', content.faculty, facultyMembers)}
+                {renderDirectoryPanel('students', content.students, students)}
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+      </Container>
+    </section>
+  );
+}

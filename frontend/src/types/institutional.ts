@@ -10,6 +10,12 @@ export interface InstitutionalPartner {
   url: string;
 }
 
+export interface InstitutionalContact {
+  email: string;
+  instagramHandle: string;
+  instagramUrl: string;
+}
+
 /**
  * Contrato tipado das informações institucionais públicas exibidas nas seções da landing page.
  */
@@ -25,4 +31,6 @@ export interface InstitutionalInfo {
   vision: string;
   values: string;
   objectives: string;
+  footerSummary: string;
+  contact: InstitutionalContact;
 }

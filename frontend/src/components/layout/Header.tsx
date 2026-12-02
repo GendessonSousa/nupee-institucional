@@ -1,3 +1,4 @@
+import nupeeLogo from '../../assets/institutional/NupeeLogo.png';
 import { useEffect, useRef, useState } from 'react';
 import { Container } from '../ui/Container';
 import './layout.css';
@@ -47,13 +48,19 @@ export function Header() {
           <a
             href="#inicio"
             className="nupee-brand"
-            aria-label="NUPEE — Núcleo de Pesquisa e Estudos em Endodontia (Identificação provisória)"
+            aria-label="NUPEE — Núcleo de Pesquisa e Estudos em Endodontia"
           >
+            <img
+              className="nupee-brand__logo"
+              src={nupeeLogo}
+              alt="Logotipo oficial do NUPEE — Núcleo de Pesquisa e Estudos em Endodontia"
+              width={46}
+              height={46}
+            />
             <span className="nupee-brand__sigla">NUPEE</span>
             <span className="nupee-brand__divider" aria-hidden="true" />
             <span className="nupee-brand__meta">
               <span className="nupee-brand__title">Pesquisa em Endodontia</span>
-              <span className="nupee-brand__tag">Marca provisória • Em validação</span>
             </span>
           </a>
 

@@ -1,13 +1,16 @@
 import type { ReactNode } from 'react';
+import type { InstitutionalContact } from '../../types/institutional';
 import { Footer } from './Footer';
 import { Header } from './Header';
 import './layout.css';
 
 interface SiteLayoutProps {
   children: ReactNode;
+  footerSummary: string;
+  contact: InstitutionalContact;
 }
 
-export function SiteLayout({ children }: SiteLayoutProps) {
+export function SiteLayout({ children, footerSummary, contact }: SiteLayoutProps) {
   return (
     <div className="nupee-layout">
       <a className="skip-link" href="#main-content">
@@ -17,7 +20,7 @@ export function SiteLayout({ children }: SiteLayoutProps) {
       <main id="main-content" className="nupee-main" tabIndex={-1}>
         {children}
       </main>
-      <Footer />
+      <Footer summary={footerSummary} contact={contact} />
     </div>
   );
 }

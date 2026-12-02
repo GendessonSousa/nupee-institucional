@@ -48,4 +48,11 @@ export const INSTITUTIONAL_PRELIMINARY_CONTENT: InstitutionalInfo = {
     'Ética e integridade científica, excelência acadêmica e inovação, trabalho colaborativo e compromisso com a educação continuada. Responsabilidade social e valorização da formação profissional, respeito à ciência, à pesquisa e ao desenvolvimento tecnológico, com atuação fundamentada na prática baseada em evidências.',
   objectives:
     'Desenvolver pesquisas científicas e incentivar a iniciação científica, apoiando projetos de graduação, mestrado, doutorado e pós-graduação. Promover cursos, workshops, palestras, jornadas e eventos científicos, estimular publicações e fortalecer parcerias nacionais e internacionais, integrando ensino, pesquisa e extensão em benefício da comunidade.',
+  footerSummary:
+    'Núcleo de Pesquisa e Estudos em Endodontia — espaço dedicado à produção científica, inovação e formação acadêmica integrando ensino, pesquisa e extensão.',
+  contact: {
+    email: 'nupeefacpp@gmail.com',
+    instagramHandle: '@nupee_facpp',
+    instagramUrl: 'https://www.instagram.com/nupee_facpp',
+  },
 };

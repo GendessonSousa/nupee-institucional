@@ -1,0 +1,299 @@
+.nupee-team {
+  background-color: var(--color-bg-subtle);
+  padding-block: var(--space-10);
+}
+
+@media (min-width: 64rem) {
+  .nupee-team {
+    padding-block: var(--space-12);
+  }
+}
+
+.nupee-team__header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* Fotografia coletiva oficial sem cortes que atinjam rostos */
+.nupee-team__group-figure {
+  margin: var(--space-8) 0 0;
+  background-color: var(--color-navy-deep);
+  border-top: 4px solid var(--color-accent);
+  box-shadow: var(--shadow-editorial);
+}
+
+.nupee-team__group-img {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.nupee-team__group-caption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+  color: var(--color-text-on-dark-muted);
+}
+
+/* Grade assimétrica inferior: Coordenação + Docentes / Discentes */
+.nupee-team__layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-6);
+  margin-top: var(--space-8);
+}
+
+@media (min-width: 64rem) {
+  .nupee-team__layout {
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+    gap: var(--space-8);
+    align-items: stretch;
+  }
+
+  .nupee-team__layout--single {
+    grid-template-columns: 1fr;
+  }
+}
+
+.nupee-team__leads {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+@media (min-width: 64rem) {
+  .nupee-team__leads--grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-6);
+  }
+}
+
+.nupee-team__lead {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-5);
+  padding: var(--space-6);
+  background-color: var(--color-primary);
+  color: var(--color-text-on-dark);
+  border-left: 5px solid var(--color-accent);
+  overflow: hidden;
+}
+
+.nupee-team__lead-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.nupee-team__lead-kicker {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-on-dark-muted);
+}
+
+.nupee-team__lead-name {
+  font-family: var(--font-display);
+  font-size: clamp(1.375rem, 1.8vw + 0.65rem, 1.875rem);
+  font-weight: 600;
+  line-height: var(--leading-tight);
+  color: var(--color-text-on-dark);
+}
+
+.nupee-team__lead-kicker + .nupee-team__lead-name {
+  margin-top: var(--space-2);
+}
+
+.nupee-team__lead-photo {
+  width: 4.5rem;
+  height: 4.5rem;
+  object-fit: cover;
+  border: 2px solid var(--color-border-on-dark-strong);
+  border-radius: var(--radius-sm);
+  flex-shrink: 0;
+}
+
+.nupee-team__lead-motif {
+  width: 4rem;
+  flex-shrink: 0;
+  color: var(--color-text-on-dark);
+  opacity: 0.25;
+}
+
+.nupee-team__lead-bio {
+  margin-top: var(--space-4);
+  color: var(--color-text-on-dark-muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading-relaxed);
+}
+
+.nupee-team__lead-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border-on-dark);
+}
+
+.nupee-team__lead-link {
+  color: var(--color-text-on-dark);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  transition: color var(--transition-fast);
+}
+
+.nupee-team__lead-link:hover {
+  color: var(--color-text-on-dark-muted);
+}
+
+.nupee-team__lead-link:focus-visible {
+  outline-color: var(--color-focus-ring-on-dark);
+}
+
+.nupee-team__lead-tag {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  color: var(--color-text-on-dark-subtle);
+}
+
+/* Painéis editoriais de docentes e discentes */
+.nupee-team__directory-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.nupee-team__panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  flex: 1;
+  padding: var(--space-6);
+  background-color: var(--color-bg-surface);
+  border: 1px solid var(--color-border);
+}
+
+.nupee-team__panel-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.nupee-team__panel-kicker {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+}
+
+.nupee-team__panel-title {
+  color: var(--color-navy-deep);
+}
+
+.nupee-team__panel-note {
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+.nupee-team__member-list {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0 var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 2px solid var(--color-navy-deep);
+}
+
+@media (min-width: 30.0625rem) {
+  .nupee-team__member-list--two-col {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.nupee-team__member-item {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  padding-block: var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.nupee-team__member-index {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--color-accent);
+  flex-shrink: 0;
+}
+
+.nupee-team__member-photo {
+  width: 2.25rem;
+  height: 2.25rem;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border-strong);
+  align-self: center;
+  flex-shrink: 0;
+}
+
+.nupee-team__member-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.nupee-team__member-name {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.nupee-team__member-meta {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.nupee-team__member-bio {
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+  line-height: var(--leading-relaxed);
+}
+
+.nupee-team__member-link {
+  align-self: flex-start;
+  margin-top: 0.125rem;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--color-primary);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  transition: color var(--transition-fast);
+}
+
+.nupee-team__member-link:hover {
+  color: var(--color-primary-hover);
+}
+
+.nupee-team__member-link:focus-visible {
+  outline-color: var(--color-focus-ring);
+}
