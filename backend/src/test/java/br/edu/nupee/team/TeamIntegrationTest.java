@@ -128,7 +128,7 @@ class TeamIntegrationTest {
 	}
 
 	@Test
-	void updateShouldModifyMemberPreservePhotoFilenameAndCreatedAtAndReturnNullPhotoUrl() throws Exception {
+	void updateShouldModifyMemberPreservePhotoFilenameAndCreatedAtAndExposePhotoUrl() throws Exception {
 		TeamMember saved = repository.saveAndFlush(
 				new TeamMember("Docente Inicial", TeamMemberCategory.FACULTY, false, true, 2));
 
@@ -162,7 +162,7 @@ class TeamIntegrationTest {
 				.andExpect(jsonPath("$.role").value("Coordenador e Docente Responsável"))
 				.andExpect(jsonPath("$.bio").value("Linha de pesquisa em Endodontia."))
 				.andExpect(jsonPath("$.links.lattesUrl").value("http://lattes.cnpq.br/123456"))
-				.andExpect(jsonPath("$.photoUrl").value(nullValue()))
+				.andExpect(jsonPath("$.photoUrl").value("/api/public/media/team/foto-preservada.jpg"))
 				.andExpect(jsonPath("$.photoFilename").doesNotExist())
 				.andExpect(jsonPath("$.displayOrder").value(1));
 

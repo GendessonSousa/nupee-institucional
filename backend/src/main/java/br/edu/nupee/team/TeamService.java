@@ -2,25 +2,37 @@ package br.edu.nupee.team;
 
 import br.edu.nupee.common.exception.BusinessValidationException;
 import br.edu.nupee.common.exception.ResourceNotFoundException;
+import br.edu.nupee.media.PhotoStorageService;
 import br.edu.nupee.team.dto.CreateTeamMemberRequest;
 import br.edu.nupee.team.dto.ReorderTeamMembersRequest;
 import br.edu.nupee.team.dto.TeamMemberLinksDto;
 import br.edu.nupee.team.dto.TeamMemberResponse;
 import br.edu.nupee.team.dto.UpdateTeamMemberRequest;
 import br.edu.nupee.team.dto.UpdateTeamMemberStatusRequest;
+import java.io.IOException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.web.multipart.MultipartFile;
 
 @Service
 public class TeamService {
 
-	private final TeamMemberRepository repository;
+	private static final Logger log = LoggerFactory.getLogger(TeamService.class);
+	private static final String PUBLIC_TEAM_MEDIA_PREFIX = "/api/public/media/team/";
 
-	public TeamService(TeamMemberRepository repository) {
+	private final TeamMemberRepository repository;
+	private final PhotoStorageService photoStorageService;
+
+	public TeamService(TeamMemberRepository repository, PhotoStorageService photoStorageService) {
 		this.repository = repository;
+		this.photoStorageService = photoStorageService;
 	}
 
 	@Transactional(readOnly = true)
@@ -119,6 +131,89 @@ public class TeamService {
 				.toList();
 	}
 
+	@Transactional
+	public TeamMemberResponse uploadPhoto(Long id, MultipartFile file) {
+		TeamMember member = findMember(id);
+		if (file == null || file.isEmpty()) {
+			throw new BusinessValidationException("Arquivo de imagem vazio ou não enviado.");
+		}
+
+		byte[] bytes = readBytes(file);
+		String oldFilename = member.getPhotoFilename();
+		String newFilename = photoStorageService.storeTeamPhoto(bytes);
+
+		if (TransactionSynchronizationManager.isSynchronizationActive()) {
+			TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+				@Override
+				public void afterCompletion(int status) {
+					if (status == STATUS_COMMITTED) {
+						if (oldFilename != null && !oldFilename.isBlank() && !oldFilename.equals(newFilename)) {
+							deletePhotoQuietly(oldFilename);
+						}
+					} else {
+						deletePhotoQuietly(newFilename);
+					}
+				}
+			});
+			member.setPhotoFilename(newFilename);
+			TeamMember saved = repository.saveAndFlush(member);
+			return toResponse(saved);
+		}
+
+		try {
+			member.setPhotoFilename(newFilename);
+			TeamMember saved = repository.saveAndFlush(member);
+			if (oldFilename != null && !oldFilename.isBlank() && !oldFilename.equals(newFilename)) {
+				deletePhotoQuietly(oldFilename);
+			}
+			return toResponse(saved);
+		} catch (RuntimeException ex) {
+			deletePhotoQuietly(newFilename);
+			throw ex;
+		}
+	}
+
+	@Transactional
+	public TeamMemberResponse deletePhoto(Long id) {
+		TeamMember member = findMember(id);
+		String oldFilename = member.getPhotoFilename();
+		if (oldFilename == null || oldFilename.isBlank()) {
+			member.setPhotoFilename(null);
+			return toResponse(member);
+		}
+
+		member.setPhotoFilename(null);
+		TeamMember saved = repository.saveAndFlush(member);
+
+		if (TransactionSynchronizationManager.isSynchronizationActive()) {
+			TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+				@Override
+				public void afterCommit() {
+					deletePhotoQuietly(oldFilename);
+				}
+			});
+		} else {
+			deletePhotoQuietly(oldFilename);
+		}
+		return toResponse(saved);
+	}
+
+	private byte[] readBytes(MultipartFile file) {
+		try {
+			return file.getBytes();
+		} catch (IOException ex) {
+			throw new IllegalStateException("Falha ao ler conteúdo do arquivo enviado.", ex);
+		}
+	}
+
+	private void deletePhotoQuietly(String filename) {
+		try {
+			photoStorageService.deleteTeamPhoto(filename);
+		} catch (RuntimeException ex) {
+			log.warn("Falha ao remover arquivo de foto {}", filename, ex);
+		}
+	}
+
 	private TeamMember findMember(Long id) {
 		return repository.findById(id)
 				.orElseThrow(() -> new ResourceNotFoundException("Integrante não encontrado"));
@@ -160,6 +255,9 @@ public class TeamService {
 		TeamMemberLinksDto links = member.getLattesUrl() == null
 				? null
 				: new TeamMemberLinksDto(member.getLattesUrl());
+		String photoUrl = member.getPhotoFilename() == null || member.getPhotoFilename().isBlank()
+				? null
+				: PUBLIC_TEAM_MEDIA_PREFIX + member.getPhotoFilename();
 
 		return new TeamMemberResponse(
 				String.valueOf(member.getId()),
@@ -168,7 +266,7 @@ public class TeamService {
 				member.isCoordinator(),
 				member.getRole(),
 				member.getBio(),
-				null,
+				photoUrl,
 				links,
 				member.isActive(),
 				member.getDisplayOrder());

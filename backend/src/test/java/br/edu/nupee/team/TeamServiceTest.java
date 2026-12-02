@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 
 import br.edu.nupee.common.exception.BusinessValidationException;
 import br.edu.nupee.common.exception.ResourceNotFoundException;
+import br.edu.nupee.media.PhotoStorageService;
 import br.edu.nupee.team.dto.CreateTeamMemberRequest;
 import br.edu.nupee.team.dto.ReorderTeamMembersRequest;
 import br.edu.nupee.team.dto.TeamMemberResponse;
@@ -19,10 +20,15 @@ import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 @ExtendWith(MockitoExtension.class)
 class TeamServiceTest {
@@ -30,11 +36,14 @@ class TeamServiceTest {
 	@Mock
 	private TeamMemberRepository repository;
 
+	@Mock
+	private PhotoStorageService photoStorageService;
+
 	@InjectMocks
 	private TeamService service;
 
 	@Test
-	void getPublicTeamShouldMapMembersWithNullPhotoUrlAndLinks() {
+	void getPublicTeamShouldMapMembersWithPhotoUrlAndLinks() {
 		TeamMember coord = buildMember(1L, "Prof. Coord", TeamMemberCategory.FACULTY, true, true, 1);
 		coord.setLattesUrl("http://lattes.cnpq.br/123");
 		coord.setPhotoFilename("coord.jpg");
@@ -49,7 +58,7 @@ class TeamServiceTest {
 		assertThat(result).hasSize(2);
 		assertThat(result.get(0).id()).isEqualTo("1");
 		assertThat(result.get(0).isCoordinator()).isTrue();
-		assertThat(result.get(0).photoUrl()).isNull();
+		assertThat(result.get(0).photoUrl()).isEqualTo("/api/public/media/team/coord.jpg");
 		assertThat(result.get(0).links()).isNotNull();
 		assertThat(result.get(0).links().lattesUrl()).isEqualTo("http://lattes.cnpq.br/123");
 		assertThat(result.get(1).id()).isEqualTo("2");
@@ -144,7 +153,7 @@ class TeamServiceTest {
 
 		verify(repository).saveAndFlush(existing);
 		assertThat(existing.getPhotoFilename()).isEqualTo("preservada.jpg");
-		assertThat(response.photoUrl()).isNull();
+		assertThat(response.photoUrl()).isEqualTo("/api/public/media/team/preservada.jpg");
 		assertThat(response.name()).isEqualTo("Docente Novo");
 		assertThat(response.isCoordinator()).isTrue();
 		assertThat(response.links().lattesUrl()).isEqualTo("https://lattes.cnpq.br/999");
@@ -205,6 +214,85 @@ class TeamServiceTest {
 				new ReorderTeamMembersRequest.TeamMemberOrderItem(999L, 2)))))
 				.isInstanceOf(ResourceNotFoundException.class)
 				.hasMessage("Integrante não encontrado para reordenação");
+	}
+
+	@Test
+	void uploadPhotoShouldRejectMissingMemberAndDeleteOldPhotoOnlyAfterCommit() {
+		when(repository.findById(99L)).thenReturn(Optional.empty());
+		MockMultipartFile file = new MockMultipartFile("file", "foto.jpg", "image/jpeg", new byte[] { 1, 2, 3 });
+
+		assertThatThrownBy(() -> service.uploadPhoto(99L, file))
+				.isInstanceOf(ResourceNotFoundException.class);
+		verify(photoStorageService, never()).storeTeamPhoto(any());
+
+		TeamMember member = buildMember(4L, "Docente", TeamMemberCategory.FACULTY, false, true, 1);
+		member.setPhotoFilename("old.jpg");
+		when(repository.findById(4L)).thenReturn(Optional.of(member));
+		when(photoStorageService.storeTeamPhoto(any())).thenReturn("new.jpg");
+		when(repository.saveAndFlush(member)).thenReturn(member);
+
+		TransactionSynchronizationManager.initSynchronization();
+		try {
+			TeamMemberResponse response = service.uploadPhoto(4L, file);
+			assertThat(response.photoUrl()).isEqualTo("/api/public/media/team/new.jpg");
+			verify(photoStorageService, never()).deleteTeamPhoto(any());
+
+			for (TransactionSynchronization sync : TransactionSynchronizationManager.getSynchronizations()) {
+				sync.afterCompletion(TransactionSynchronization.STATUS_COMMITTED);
+			}
+			verify(photoStorageService).deleteTeamPhoto("old.jpg");
+			verify(photoStorageService, never()).deleteTeamPhoto("new.jpg");
+		} finally {
+			TransactionSynchronizationManager.clearSynchronization();
+		}
+	}
+
+	@Test
+	void uploadPhotoShouldCompensateNewFileWhenTransactionRollsBack() {
+		TeamMember member = buildMember(8L, "Docente", TeamMemberCategory.FACULTY, false, true, 1);
+		member.setPhotoFilename("old.jpg");
+		when(repository.findById(8L)).thenReturn(Optional.of(member));
+		when(photoStorageService.storeTeamPhoto(any())).thenReturn("new.jpg");
+		when(repository.saveAndFlush(member)).thenReturn(member);
+
+		MockMultipartFile file = new MockMultipartFile("file", "foto.jpg", "image/jpeg", new byte[] { 1, 2, 3 });
+
+		TransactionSynchronizationManager.initSynchronization();
+		try {
+			service.uploadPhoto(8L, file);
+			for (TransactionSynchronization sync : TransactionSynchronizationManager.getSynchronizations()) {
+				sync.afterCompletion(TransactionSynchronization.STATUS_ROLLED_BACK);
+			}
+			verify(photoStorageService).deleteTeamPhoto("new.jpg");
+			verify(photoStorageService, never()).deleteTeamPhoto("old.jpg");
+		} finally {
+			TransactionSynchronizationManager.clearSynchronization();
+		}
+	}
+
+	@Test
+	void deletePhotoShouldClearDatabaseReferenceBeforeDeletingFileAfterCommit() {
+		TeamMember member = buildMember(12L, "Discente", TeamMemberCategory.STUDENT, false, true, 1);
+		member.setPhotoFilename("existing.jpg");
+		when(repository.findById(12L)).thenReturn(Optional.of(member));
+		when(repository.saveAndFlush(member)).thenReturn(member);
+
+		TransactionSynchronizationManager.initSynchronization();
+		try {
+			TeamMemberResponse response = service.deletePhoto(12L);
+			assertThat(response.photoUrl()).isNull();
+			assertThat(member.getPhotoFilename()).isNull();
+			verify(photoStorageService, never()).deleteTeamPhoto(any());
+
+			for (TransactionSynchronization sync : TransactionSynchronizationManager.getSynchronizations()) {
+				sync.afterCommit();
+			}
+			InOrder inOrder = Mockito.inOrder(repository, photoStorageService);
+			inOrder.verify(repository).saveAndFlush(member);
+			inOrder.verify(photoStorageService).deleteTeamPhoto("existing.jpg");
+		} finally {
+			TransactionSynchronizationManager.clearSynchronization();
+		}
 	}
 
 	private TeamMember buildMember(

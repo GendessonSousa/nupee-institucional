@@ -28,6 +28,8 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 import tools.jackson.core.JacksonException;
@@ -185,6 +187,23 @@ public class GlobalExceptionHandler {
 		return buildResponse(
 				HttpStatus.CONTENT_TOO_LARGE,
 				"O arquivo enviado excede o tamanho máximo permitido.",
+				List.of());
+	}
+
+	@ExceptionHandler(MissingServletRequestPartException.class)
+	public ResponseEntity<ApiErrorResponse> handleMissingServletRequestPart(MissingServletRequestPartException ex) {
+		String partName = sanitizeMessage(ex.getRequestPartName(), "file");
+		return buildResponse(
+				HttpStatus.BAD_REQUEST,
+				"Arquivo obrigatório não enviado.",
+				List.of(new FieldErrorResponse(partName, "Arquivo obrigatório não informado.")));
+	}
+
+	@ExceptionHandler(MultipartException.class)
+	public ResponseEntity<ApiErrorResponse> handleMultipartException(MultipartException ex) {
+		return buildResponse(
+				HttpStatus.BAD_REQUEST,
+				"Requisição multipart inválida ou malformada.",
 				List.of());
 	}
 

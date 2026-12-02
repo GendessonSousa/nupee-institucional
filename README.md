@@ -67,6 +67,8 @@ Variáveis disponíveis em [.env.example](.env.example):
 | `POSTGRES_USER` | Sim | — | Usuário do banco PostgreSQL |
 | `POSTGRES_PASSWORD` | Sim | — | Senha do usuário PostgreSQL |
 | `POSTGRES_PORT` | Não | `5432` | Porta exposta no host para acesso ao PostgreSQL |
+| `NUPEE_STORAGE_TEAM_DIR` | Não | `../uploads/team` | Diretório local de fotos da equipe. O padrão `../uploads/team` assume execução a partir de `backend/`; fora desse diretório, configure `NUPEE_STORAGE_TEAM_DIR` explicitamente |
+| `NUPEE_STORAGE_MAX_FILE_SIZE_BYTES` | Não | `5242880` | Limite máximo de tamanho da foto em bytes (`5242880` = 5 MiB); ajusta também `spring.servlet.multipart` com margem adicional para o envelope multipart |
 
 ### 2. Iniciar o PostgreSQL
 
