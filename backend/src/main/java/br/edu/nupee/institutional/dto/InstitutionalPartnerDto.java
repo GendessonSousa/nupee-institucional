@@ -1,5 +1,6 @@
 package br.edu.nupee.institutional.dto;
 
+import br.edu.nupee.common.validation.HttpUrl;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 

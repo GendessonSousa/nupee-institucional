@@ -1,4 +1,4 @@
-package br.edu.nupee.institutional.dto;
+package br.edu.nupee.common.validation;
 
 import jakarta.validation.Constraint;
 import jakarta.validation.Payload;
