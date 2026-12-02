@@ -15,6 +15,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
 import org.springframework.validation.ObjectError;
 import org.springframework.validation.method.ParameterErrors;
@@ -221,6 +222,11 @@ public class GlobalExceptionHandler {
 				HttpStatus.UNSUPPORTED_MEDIA_TYPE,
 				"Tipo de conteúdo não suportado.",
 				List.of());
+	}
+
+	@ExceptionHandler(AuthenticationException.class)
+	public ResponseEntity<ApiErrorResponse> handleAuthenticationException(AuthenticationException ex) {
+		return buildResponse(HttpStatus.UNAUTHORIZED, "Credenciais inválidas.", List.of());
 	}
 
 	@ExceptionHandler(ResponseStatusException.class)

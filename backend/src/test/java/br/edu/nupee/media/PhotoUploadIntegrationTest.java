@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.nullValue;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
@@ -13,6 +15,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import br.edu.nupee.TestcontainersConfiguration;
+import br.edu.nupee.auth.AdminUser;
+import br.edu.nupee.auth.AdminUserPrincipal;
+import br.edu.nupee.auth.AdminUserRepository;
 import br.edu.nupee.team.TeamMember;
 import br.edu.nupee.team.TeamMemberCategory;
 import br.edu.nupee.team.TeamMemberRepository;
@@ -38,6 +43,7 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -60,20 +66,37 @@ class PhotoUploadIntegrationTest {
 	private TeamMemberRepository repository;
 
 	@Autowired
+	private AdminUserRepository adminUserRepository;
+
+	@Autowired
 	private JdbcTemplate jdbcTemplate;
 
 	@Autowired
 	private MultipartConfigElement multipartConfigElement;
 
+	private AdminUserPrincipal activeAdmin;
+
 	@BeforeEach
+	void setUp() throws IOException {
+		cleanUp();
+		AdminUser admin = adminUserRepository.saveAndFlush(
+				new AdminUser("Admin Foto", "admin-photo@nupee.edu.br", "$2a$10$hashplaceholder", true));
+		activeAdmin = AdminUserPrincipal.from(admin);
+	}
+
 	@AfterEach
 	void cleanUp() throws IOException {
 		repository.deleteAllInBatch();
+		adminUserRepository.deleteAllInBatch();
 		try (var files = Files.list(tempUploadsDir)) {
 			for (Path path : files.toList()) {
 				Files.deleteIfExists(path);
 			}
 		}
+	}
+
+	private RequestPostProcessor authenticatedAdmin() {
+		return user(activeAdmin);
 	}
 
 	@Test
@@ -85,7 +108,9 @@ class PhotoUploadIntegrationTest {
 		MockMultipartFile pngUpload = new MockMultipartFile("file", "../../evil.png", "image/png", pngBytes);
 
 		String firstResponse = mockMvc.perform(multipart("/api/admin/team/{id}/photo", member.getId())
-						.file(pngUpload))
+						.file(pngUpload)
+						.with(authenticatedAdmin())
+						.with(csrf()))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.photoUrl").isString())
 				.andExpect(jsonPath("$.photoFilename").doesNotExist())
@@ -121,7 +146,9 @@ class PhotoUploadIntegrationTest {
 		MockMultipartFile webpUpload = new MockMultipartFile("file", "avatar.webp", "image/webp", webpBytes);
 
 		String secondResponse = mockMvc.perform(multipart("/api/admin/team/{id}/photo", member.getId())
-						.file(webpUpload))
+						.file(webpUpload)
+						.with(authenticatedAdmin())
+						.with(csrf()))
 				.andExpect(status().isOk())
 				.andReturn()
 				.getResponse()
@@ -138,7 +165,9 @@ class PhotoUploadIntegrationTest {
 		MockMultipartFile jpegUpload = new MockMultipartFile("file", "retrato.jpeg", "image/jpeg", jpegBytes);
 
 		String thirdResponse = mockMvc.perform(multipart("/api/admin/team/{id}/photo", member.getId())
-						.file(jpegUpload))
+						.file(jpegUpload)
+						.with(authenticatedAdmin())
+						.with(csrf()))
 				.andExpect(status().isOk())
 				.andReturn()
 				.getResponse()
@@ -150,14 +179,18 @@ class PhotoUploadIntegrationTest {
 		assertThat(Files.exists(tempUploadsDir.resolve(thirdFilename))).isTrue();
 
 		// Exclusão da foto e idempotência
-		mockMvc.perform(delete("/api/admin/team/{id}/photo", member.getId()))
+		mockMvc.perform(delete("/api/admin/team/{id}/photo", member.getId())
+						.with(authenticatedAdmin())
+						.with(csrf()))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.photoUrl").value(nullValue()));
 
 		assertThat(repository.findById(member.getId()).orElseThrow().getPhotoFilename()).isNull();
 		assertThat(Files.exists(tempUploadsDir.resolve(thirdFilename))).isFalse();
 
-		mockMvc.perform(delete("/api/admin/team/{id}/photo", member.getId()))
+		mockMvc.perform(delete("/api/admin/team/{id}/photo", member.getId())
+						.with(authenticatedAdmin())
+						.with(csrf()))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.photoUrl").value(nullValue()));
 	}
@@ -170,7 +203,9 @@ class PhotoUploadIntegrationTest {
 		byte[] validPng = TestImageFixtures.createSolidPng(100, 100, Color.BLUE, false);
 		MockMultipartFile validFile = new MockMultipartFile("file", "ok.png", "image/png", validPng);
 		String validResponse = mockMvc.perform(multipart("/api/admin/team/{id}/photo", member.getId())
-						.file(validFile))
+						.file(validFile)
+						.with(authenticatedAdmin())
+						.with(csrf()))
 				.andExpect(status().isOk())
 				.andReturn()
 				.getResponse()
@@ -184,7 +219,10 @@ class PhotoUploadIntegrationTest {
 				"fake.jpg",
 				"image/jpeg",
 				"<svg onload=alert(1)/>".getBytes(StandardCharsets.UTF_8));
-		mockMvc.perform(multipart("/api/admin/team/{id}/photo", member.getId()).file(disguised))
+		mockMvc.perform(multipart("/api/admin/team/{id}/photo", member.getId())
+						.file(disguised)
+						.with(authenticatedAdmin())
+						.with(csrf()))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.timestamp").isNotEmpty())
 				.andExpect(jsonPath("$.status").value(400))
@@ -192,14 +230,19 @@ class PhotoUploadIntegrationTest {
 
 		// Acima do limite configurado (51200 bytes) -> 413
 		MockMultipartFile oversized = new MockMultipartFile("file", "big.jpg", "image/jpeg", new byte[60_000]);
-		mockMvc.perform(multipart("/api/admin/team/{id}/photo", member.getId()).file(oversized))
+		mockMvc.perform(multipart("/api/admin/team/{id}/photo", member.getId())
+						.file(oversized)
+						.with(authenticatedAdmin())
+						.with(csrf()))
 				.andExpect(status().isContentTooLarge())
 				.andExpect(jsonPath("$.timestamp").isNotEmpty())
 				.andExpect(jsonPath("$.status").value(413))
 				.andExpect(jsonPath("$.fieldErrors").isArray());
 
 		// Parte obrigatória ausente -> 400
-		mockMvc.perform(multipart("/api/admin/team/{id}/photo", member.getId()))
+		mockMvc.perform(multipart("/api/admin/team/{id}/photo", member.getId())
+						.with(authenticatedAdmin())
+						.with(csrf()))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.status").value(400))
 				.andExpect(jsonPath("$.fieldErrors[0].field").value("file"));
@@ -211,10 +254,15 @@ class PhotoUploadIntegrationTest {
 		}
 
 		// Integrante inexistente no upload e na exclusão -> 404 sem gravar arquivo
-		mockMvc.perform(multipart("/api/admin/team/999999/photo").file(validFile))
+		mockMvc.perform(multipart("/api/admin/team/999999/photo")
+						.file(validFile)
+						.with(authenticatedAdmin())
+						.with(csrf()))
 				.andExpect(status().isNotFound())
 				.andExpect(jsonPath("$.status").value(404));
-		mockMvc.perform(delete("/api/admin/team/999999/photo"))
+		mockMvc.perform(delete("/api/admin/team/999999/photo")
+						.with(authenticatedAdmin())
+						.with(csrf()))
 				.andExpect(status().isNotFound())
 				.andExpect(jsonPath("$.status").value(404));
 
@@ -246,7 +294,9 @@ class PhotoUploadIntegrationTest {
 		byte[] initialPng = TestImageFixtures.createSolidPng(100, 100, Color.GRAY, false);
 		MockMultipartFile initialUpload = new MockMultipartFile("file", "inicial.png", "image/png", initialPng);
 		String initialResponse = mockMvc.perform(multipart("/api/admin/team/{id}/photo", member.getId())
-						.file(initialUpload))
+						.file(initialUpload)
+						.with(authenticatedAdmin())
+						.with(csrf()))
 				.andExpect(status().isOk())
 				.andReturn()
 				.getResponse()
@@ -278,7 +328,9 @@ class PhotoUploadIntegrationTest {
 					replacementJpeg);
 
 			mockMvc.perform(multipart("/api/admin/team/{id}/photo", member.getId())
-							.file(replacementUpload))
+							.file(replacementUpload)
+							.with(authenticatedAdmin())
+							.with(csrf()))
 					.andExpect(status().isInternalServerError())
 					.andExpect(jsonPath("$.timestamp").isNotEmpty())
 					.andExpect(jsonPath("$.status").value(500))
@@ -288,7 +340,9 @@ class PhotoUploadIntegrationTest {
 					.andExpect(content().string(not(containsString("Simulated commit failure"))))
 					.andExpect(content().string(not(containsString("fail_team_photo_commit"))));
 
-			mockMvc.perform(delete("/api/admin/team/{id}/photo", member.getId()))
+			mockMvc.perform(delete("/api/admin/team/{id}/photo", member.getId())
+						.with(authenticatedAdmin())
+						.with(csrf()))
 					.andExpect(status().isInternalServerError())
 					.andExpect(jsonPath("$.status").value(500));
 		} finally {

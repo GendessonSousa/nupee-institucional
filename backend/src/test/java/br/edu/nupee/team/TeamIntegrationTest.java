@@ -2,6 +2,8 @@ package br.edu.nupee.team;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.nullValue;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -11,6 +13,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import br.edu.nupee.TestcontainersConfiguration;
+import br.edu.nupee.auth.AdminUser;
+import br.edu.nupee.auth.AdminUserPrincipal;
+import br.edu.nupee.auth.AdminUserRepository;
 import com.jayway.jsonpath.JsonPath;
 import java.sql.Timestamp;
 import java.time.Instant;
@@ -25,6 +30,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -38,12 +44,30 @@ class TeamIntegrationTest {
 	private TeamMemberRepository repository;
 
 	@Autowired
+	private AdminUserRepository adminUserRepository;
+
+	@Autowired
 	private JdbcTemplate jdbcTemplate;
 
+	private AdminUserPrincipal activeAdmin;
+
 	@BeforeEach
+	void setUpAdmin() {
+		repository.deleteAllInBatch();
+		adminUserRepository.deleteAllInBatch();
+		AdminUser admin = adminUserRepository.saveAndFlush(
+				new AdminUser("Admin Teste", "admin-team@nupee.edu.br", "$2a$10$hashplaceholder", true));
+		activeAdmin = AdminUserPrincipal.from(admin);
+	}
+
 	@AfterEach
 	void cleanTeamMembers() {
 		repository.deleteAllInBatch();
+		adminUserRepository.deleteAllInBatch();
+	}
+
+	private RequestPostProcessor authenticatedAdmin() {
+		return user(activeAdmin);
 	}
 
 	@Test
@@ -59,6 +83,8 @@ class TeamIntegrationTest {
 				""";
 
 		String createdResponse = mockMvc.perform(post("/api/admin/team")
+						.with(authenticatedAdmin())
+						.with(csrf())
 						.contentType(MediaType.APPLICATION_JSON)
 						.content(body))
 				.andExpect(status().isCreated())
@@ -79,14 +105,16 @@ class TeamIntegrationTest {
 
 		String createdId = JsonPath.read(createdResponse, "$.id");
 
-		mockMvc.perform(get("/api/admin/team/{id}", createdId))
+		mockMvc.perform(get("/api/admin/team/{id}", createdId)
+						.with(authenticatedAdmin()))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.id").value(createdId))
 				.andExpect(jsonPath("$.name").value("Ana Ester Teles Castro"))
 				.andExpect(jsonPath("$.photoUrl").value(nullValue()))
 				.andExpect(jsonPath("$.photoFilename").doesNotExist());
 
-		mockMvc.perform(get("/api/admin/team/999999"))
+		mockMvc.perform(get("/api/admin/team/999999")
+						.with(authenticatedAdmin()))
 				.andExpect(status().isNotFound())
 				.andExpect(jsonPath("$.timestamp").isNotEmpty())
 				.andExpect(jsonPath("$.status").value(404))
@@ -116,7 +144,8 @@ class TeamIntegrationTest {
 				.andExpect(jsonPath("$[2].name").value("Ana Clara"))
 				.andExpect(jsonPath("$[3].name").value("Bruno Lima"));
 
-		mockMvc.perform(get("/api/admin/team"))
+		mockMvc.perform(get("/api/admin/team")
+						.with(authenticatedAdmin()))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.length()").value(5))
 				.andExpect(jsonPath("$[0].name").value("Prof. Dr. Coordenador"))
@@ -154,6 +183,8 @@ class TeamIntegrationTest {
 				""";
 
 		mockMvc.perform(put("/api/admin/team/{id}", saved.getId())
+						.with(authenticatedAdmin())
+						.with(csrf())
 						.contentType(MediaType.APPLICATION_JSON)
 						.content(updateBody))
 				.andExpect(status().isOk())
@@ -172,6 +203,8 @@ class TeamIntegrationTest {
 		assertThat(persisted.getUpdatedAt()).isAfter(fixedCreatedAt);
 
 		mockMvc.perform(put("/api/admin/team/999999")
+						.with(authenticatedAdmin())
+						.with(csrf())
 						.contentType(MediaType.APPLICATION_JSON)
 						.content(updateBody))
 				.andExpect(status().isNotFound())
@@ -187,6 +220,8 @@ class TeamIntegrationTest {
 				new TeamMember("Maria Clara", TeamMemberCategory.STUDENT, false, true, 1));
 
 		mockMvc.perform(patch("/api/admin/team/{id}/status", member.getId())
+						.with(authenticatedAdmin())
+						.with(csrf())
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("{\"active\": false}"))
 				.andExpect(status().isOk())
@@ -196,12 +231,15 @@ class TeamIntegrationTest {
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.length()").value(0));
 
-		mockMvc.perform(get("/api/admin/team"))
+		mockMvc.perform(get("/api/admin/team")
+						.with(authenticatedAdmin()))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.length()").value(1))
 				.andExpect(jsonPath("$[0].active").value(false));
 
 		mockMvc.perform(patch("/api/admin/team/{id}/status", member.getId())
+						.with(authenticatedAdmin())
+						.with(csrf())
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("{\"active\": true}"))
 				.andExpect(status().isOk())
@@ -228,6 +266,8 @@ class TeamIntegrationTest {
 				""".formatted(memberC.getId(), memberA.getId());
 
 		mockMvc.perform(patch("/api/admin/team/reorder")
+						.with(authenticatedAdmin())
+						.with(csrf())
 						.contentType(MediaType.APPLICATION_JSON)
 						.content(partialReorderBody))
 				.andExpect(status().isOk())
@@ -249,6 +289,8 @@ class TeamIntegrationTest {
 				""".formatted(memberA.getId(), memberA.getId());
 
 		mockMvc.perform(patch("/api/admin/team/reorder")
+						.with(authenticatedAdmin())
+						.with(csrf())
 						.contentType(MediaType.APPLICATION_JSON)
 						.content(duplicateIdsBody))
 				.andExpect(status().isBadRequest())
@@ -258,6 +300,8 @@ class TeamIntegrationTest {
 				.andExpect(jsonPath("$.fieldErrors.length()").value(0));
 
 		mockMvc.perform(patch("/api/admin/team/reorder")
+						.with(authenticatedAdmin())
+						.with(csrf())
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("{\"items\": [null]}"))
 				.andExpect(status().isBadRequest())
@@ -275,6 +319,8 @@ class TeamIntegrationTest {
 				""".formatted(memberC.getId());
 
 		mockMvc.perform(patch("/api/admin/team/reorder")
+						.with(authenticatedAdmin())
+						.with(csrf())
 						.contentType(MediaType.APPLICATION_JSON)
 						.content(missingIdBody))
 				.andExpect(status().isNotFound())
@@ -299,6 +345,8 @@ class TeamIntegrationTest {
 				""";
 
 		mockMvc.perform(post("/api/admin/team")
+						.with(authenticatedAdmin())
+						.with(csrf())
 						.contentType(MediaType.APPLICATION_JSON)
 						.content(studentCoordinatorBody))
 				.andExpect(status().isBadRequest())
@@ -341,6 +389,8 @@ class TeamIntegrationTest {
 				""".formatted(over500Url)
 		}) {
 			mockMvc.perform(post("/api/admin/team")
+							.with(authenticatedAdmin())
+							.with(csrf())
 							.contentType(MediaType.APPLICATION_JSON)
 							.content(invalidPayload))
 					.andExpect(status().isBadRequest());
@@ -359,6 +409,8 @@ class TeamIntegrationTest {
 				""";
 
 		mockMvc.perform(put("/api/admin/team/{id}", saved.getId())
+						.with(authenticatedAdmin())
+						.with(csrf())
 						.contentType(MediaType.APPLICATION_JSON)
 						.content(missingRequiredPutFields))
 				.andExpect(status().isBadRequest());

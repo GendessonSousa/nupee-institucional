@@ -3,12 +3,17 @@ package br.edu.nupee.institutional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 import static org.hamcrest.Matchers.nullValue;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import br.edu.nupee.TestcontainersConfiguration;
+import br.edu.nupee.auth.AdminUser;
+import br.edu.nupee.auth.AdminUserPrincipal;
+import br.edu.nupee.auth.AdminUserRepository;
 import com.jayway.jsonpath.JsonPath;
 import java.sql.Timestamp;
 import java.time.Instant;
@@ -24,6 +29,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -39,15 +45,24 @@ class InstitutionalIntegrationTest {
 	@Autowired
 	private InstitutionalInfoRepository repository;
 
+	@Autowired
+	private AdminUserRepository adminUserRepository;
+
 	private Map<String, Object> baselineSnapshot;
+	private AdminUserPrincipal activeAdmin;
 
 	@BeforeEach
 	void captureBaseline() {
 		baselineSnapshot = jdbcTemplate.queryForMap("SELECT * FROM institutional_info WHERE id = 1");
+		adminUserRepository.deleteAllInBatch();
+		AdminUser admin = adminUserRepository.saveAndFlush(
+				new AdminUser("Admin Teste", "admin-inst@nupee.edu.br", "$2a$10$hashplaceholder", true));
+		activeAdmin = AdminUserPrincipal.from(admin);
 	}
 
 	@AfterEach
 	void restoreBaseline() {
+		adminUserRepository.deleteAllInBatch();
 		jdbcTemplate.update(
 				"""
 				UPDATE institutional_info
@@ -117,7 +132,7 @@ class InstitutionalIntegrationTest {
 
 	@Test
 	void adminGetShouldReturnInstitutionalInfoWithoutExposingGroupPhotoFilename() throws Exception {
-		mockMvc.perform(get("/api/admin/institutional"))
+		mockMvc.perform(get("/api/admin/institutional").with(authenticatedAdmin()))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.heroEyebrow").value("NUPEE • Pesquisa em Endodontia"))
 				.andExpect(jsonPath("$.contact.instagramUrl").value("https://www.instagram.com/nupee_facpp"))
@@ -155,6 +170,8 @@ class InstitutionalIntegrationTest {
 				"https://www.instagram.com/nupee_facpp");
 
 		String putBody = mockMvc.perform(put("/api/admin/institutional")
+						.with(authenticatedAdmin())
+						.with(csrf())
 						.contentType(MediaType.APPLICATION_JSON)
 						.content(payload))
 				.andExpect(status().isOk())
@@ -213,6 +230,8 @@ class InstitutionalIntegrationTest {
 				"  https://www.instagram.com/nupee_facpp  ");
 
 		mockMvc.perform(put("/api/admin/institutional")
+						.with(authenticatedAdmin())
+						.with(csrf())
 						.contentType(MediaType.APPLICATION_JSON)
 						.content(payloadWithNullOptionalAndSpaces))
 				.andExpect(status().isOk())
@@ -256,6 +275,8 @@ class InstitutionalIntegrationTest {
 				"https://www.instagram.com/nupee_facpp");
 
 		mockMvc.perform(put("/api/admin/institutional")
+						.with(authenticatedAdmin())
+						.with(csrf())
 						.contentType(MediaType.APPLICATION_JSON)
 						.content(payloadWithBlankOptional))
 				.andExpect(status().isOk())
@@ -299,6 +320,8 @@ class InstitutionalIntegrationTest {
 				"https://www.instagram.com/nupee_facpp");
 
 		mockMvc.perform(put("/api/admin/institutional")
+						.with(authenticatedAdmin())
+						.with(csrf())
 						.contentType(MediaType.APPLICATION_JSON)
 						.content(invalidPayload))
 				.andExpect(status().isBadRequest())
@@ -344,6 +367,8 @@ class InstitutionalIntegrationTest {
 					"https://www.instagram.com/nupee_facpp");
 
 			mockMvc.perform(put("/api/admin/institutional")
+							.with(authenticatedAdmin())
+							.with(csrf())
 							.contentType(MediaType.APPLICATION_JSON)
 							.content(invalidPayload))
 					.andExpect(status().isBadRequest())
@@ -378,6 +403,8 @@ class InstitutionalIntegrationTest {
 				invalidInstagramHandle
 		}) {
 			mockMvc.perform(put("/api/admin/institutional")
+							.with(authenticatedAdmin())
+							.with(csrf())
 							.contentType(MediaType.APPLICATION_JSON)
 							.content(payload))
 					.andExpect(status().isBadRequest());
@@ -473,6 +500,10 @@ class InstitutionalIntegrationTest {
 				jsonString(contactEmail),
 				jsonString(instagramHandle),
 				jsonString(instagramUrl));
+	}
+
+	private RequestPostProcessor authenticatedAdmin() {
+		return user(activeAdmin);
 	}
 
 	private String jsonString(String value) {

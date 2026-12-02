@@ -69,6 +69,14 @@ Variáveis disponíveis em [.env.example](.env.example):
 | `POSTGRES_PORT` | Não | `5432` | Porta exposta no host para acesso ao PostgreSQL |
 | `NUPEE_STORAGE_TEAM_DIR` | Não | `../uploads/team` | Diretório local de fotos da equipe. O padrão `../uploads/team` assume execução a partir de `backend/`; fora desse diretório, configure `NUPEE_STORAGE_TEAM_DIR` explicitamente |
 | `NUPEE_STORAGE_MAX_FILE_SIZE_BYTES` | Não | `5242880` | Limite máximo de tamanho da foto em bytes (`5242880` = 5 MiB); ajusta também `spring.servlet.multipart` com margem adicional para o envelope multipart |
+| `ADMIN_INITIAL_EMAIL` | Condicional | — | E-mail do administrador inicial criado apenas quando `admin_users` está vazia |
+| `ADMIN_INITIAL_PASSWORD` | Condicional | — | Senha do administrador inicial (mínimo de 12 caracteres e máximo de 72 bytes UTF-8), convertida em hash BCrypt no seed |
+| `ADMIN_INITIAL_NAME` | Não | `Administrador NUPEE` | Nome de exibição do administrador inicial criado pelo seed |
+| `CORS_ALLOWED_ORIGINS` | Produção: Sim | `—` (`http://localhost:5173` apenas no perfil `local`) | Lista separada por vírgula de origens `http`/`https` válidas (sem curinga `*` nem barra final) para CORS com credenciais |
+| `SESSION_COOKIE_SECURE` | Não | `true` (`false` apenas no perfil `local`) | Define flag `Secure` nos cookies de sessão e CSRF (obrigatório `true` quando `SameSite=none`) |
+| `SESSION_COOKIE_SAME_SITE` | Não | `lax` | Política `SameSite` dos cookies de sessão e CSRF (`lax`, `strict` ou `none`) |
+| `SESSION_TIMEOUT` | Não | `30m` | Tempo de expiração da sessão administrativa por inatividade |
+| `SPRING_PROFILES_ACTIVE` | Local: `local` | — | Em desenvolvimento local HTTP, ative `local` explicitamente; nunca ative `local` em produção |
 
 ### 2. Iniciar o PostgreSQL
 
@@ -125,18 +133,30 @@ cd backend
   ./mvnw test
   ```
 
-### Iniciar a aplicação
+### Iniciar a aplicação (desenvolvimento local)
 
-- **Windows:**
+O padrão de `application.yml` assume **produção segura** (`SESSION_COOKIE_SECURE=true` e nenhuma origem CORS liberada por padrão). Para rodar localmente em HTTP com o frontend Vite (`http://localhost:5173`), ative explicitamente o perfil `local`:
+
+- **Windows (PowerShell):**
   ```powershell
-  .\mvnw.cmd spring-boot:run
+  .\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=local"
   ```
 - **Linux / macOS:**
   ```bash
-  ./mvnw spring-boot:run
+  ./mvnw spring-boot:run -Dspring-boot.run.profiles=local
   ```
 
-A aplicação sobe por padrão em `http://localhost:8080` (com endpoint de verificação em `GET /api/health`).
+Também é possível ativar via variável de ambiente `SPRING_PROFILES_ACTIVE=local`. A aplicação sobe por padrão em `http://localhost:8080` (com endpoint de verificação em `GET /api/health`).
+
+### Variáveis obrigatórias e recomendadas em produção (deploy)
+
+Não ative o perfil `local` nem `prod` com origens `localhost` em produção. Configure explicitamente:
+- `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`
+- `ADMIN_INITIAL_EMAIL` e `ADMIN_INITIAL_PASSWORD` (entre 12 caracteres e 72 bytes UTF-8; usada apenas quando `admin_users` estiver vazia, em bootstrap de instância única)
+- `CORS_ALLOWED_ORIGINS` com a(s) origem(ns) HTTPS exata(s) do frontend (ex.: `https://nupee.edu.br`, sem `*` nem barra final)
+- `SESSION_COOKIE_SECURE=true` (padrão; obrigatório para `SameSite=none`)
+- `SESSION_COOKIE_SAME_SITE=lax` (ou `none` quando frontend e backend estiverem em sites distintos sobre HTTPS) e `SESSION_TIMEOUT=30m`
+- `NUPEE_STORAGE_TEAM_DIR` apontando para o diretório persistente de fotos (conforme ADR-0002)
 
 ---
 

@@ -1,0 +1,11 @@
+# Perfil explicito apenas para desenvolvimento local HTTP (nunca ativar em producao)
+server:
+  servlet:
+    session:
+      cookie:
+        secure: ${SESSION_COOKIE_SECURE:false}
+
+nupee:
+  security:
+    cors-allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+    cookie-secure: ${SESSION_COOKIE_SECURE:false}
