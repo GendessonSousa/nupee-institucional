@@ -301,7 +301,13 @@ class InstitutionalIntegrationTest {
 		mockMvc.perform(put("/api/admin/institutional")
 						.contentType(MediaType.APPLICATION_JSON)
 						.content(invalidPayload))
-				.andExpect(status().isBadRequest());
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.timestamp").isNotEmpty())
+				.andExpect(jsonPath("$.status").value(400))
+				.andExpect(jsonPath("$.message").value("Erro de validação nos dados enviados."))
+				.andExpect(jsonPath("$.fieldErrors.length()").value(2))
+				.andExpect(jsonPath("$.fieldErrors[0].field").value("contact.email"))
+				.andExpect(jsonPath("$.fieldErrors[1].field").value("heroEyebrow"));
 
 		InstitutionalInfo persisted = repository.findById(InstitutionalInfo.SINGLETON_ID).orElseThrow();
 		assertThat(persisted.getHeroEyebrow()).isEqualTo("NUPEE • Pesquisa em Endodontia");
@@ -340,7 +346,10 @@ class InstitutionalIntegrationTest {
 			mockMvc.perform(put("/api/admin/institutional")
 							.contentType(MediaType.APPLICATION_JSON)
 							.content(invalidPayload))
-					.andExpect(status().isBadRequest());
+					.andExpect(status().isBadRequest())
+					.andExpect(jsonPath("$.timestamp").isNotEmpty())
+					.andExpect(jsonPath("$.status").value(400))
+					.andExpect(jsonPath("$.fieldErrors[0].field").value("partner.url"));
 		}
 
 		InstitutionalInfo persisted = repository.findById(InstitutionalInfo.SINGLETON_ID).orElseThrow();

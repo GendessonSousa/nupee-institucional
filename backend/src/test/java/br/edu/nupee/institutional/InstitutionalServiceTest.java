@@ -7,6 +7,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import br.edu.nupee.common.exception.ResourceNotFoundException;
 import br.edu.nupee.institutional.dto.InstitutionalContactDto;
 import br.edu.nupee.institutional.dto.InstitutionalInfoResponse;
 import br.edu.nupee.institutional.dto.InstitutionalPartnerDto;
@@ -17,8 +18,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
 
 @ExtendWith(MockitoExtension.class)
 class InstitutionalServiceTest {
@@ -52,9 +51,8 @@ class InstitutionalServiceTest {
 		when(repository.findById(InstitutionalInfo.SINGLETON_ID)).thenReturn(Optional.empty());
 
 		assertThatThrownBy(() -> service.getInstitutionalInfo())
-				.isInstanceOf(ResponseStatusException.class)
-				.satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode())
-						.isEqualTo(HttpStatus.NOT_FOUND));
+				.isInstanceOf(ResourceNotFoundException.class)
+				.hasMessage("Informações institucionais não encontradas");
 	}
 
 	@Test
@@ -125,9 +123,8 @@ class InstitutionalServiceTest {
 				new InstitutionalContactDto("nupeefacpp@gmail.com", "@nupee_facpp", "https://www.instagram.com/nupee_facpp"));
 
 		assertThatThrownBy(() -> service.updateInstitutionalInfo(request))
-				.isInstanceOf(ResponseStatusException.class)
-				.satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode())
-						.isEqualTo(HttpStatus.NOT_FOUND));
+				.isInstanceOf(ResourceNotFoundException.class)
+				.hasMessage("Informações institucionais não encontradas");
 
 		verify(repository, never()).saveAndFlush(any());
 	}

@@ -1,5 +1,7 @@
 package br.edu.nupee.team;
 
+import br.edu.nupee.common.exception.BusinessValidationException;
+import br.edu.nupee.common.exception.ResourceNotFoundException;
 import br.edu.nupee.team.dto.CreateTeamMemberRequest;
 import br.edu.nupee.team.dto.ReorderTeamMembersRequest;
 import br.edu.nupee.team.dto.TeamMemberLinksDto;
@@ -9,10 +11,8 @@ import br.edu.nupee.team.dto.UpdateTeamMemberStatusRequest;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class TeamService {
@@ -99,17 +99,13 @@ public class TeamService {
 		Map<Long, Integer> orderByMemberId = new LinkedHashMap<>();
 		for (ReorderTeamMembersRequest.TeamMemberOrderItem item : request.items()) {
 			if (orderByMemberId.put(item.id(), item.displayOrder()) != null) {
-				throw new ResponseStatusException(
-						HttpStatus.BAD_REQUEST,
-						"IDs duplicados na lista de reordenação");
+				throw new BusinessValidationException("IDs duplicados na lista de reordenação");
 			}
 		}
 
 		List<TeamMember> members = repository.findAllById(orderByMemberId.keySet());
 		if (members.size() != orderByMemberId.size()) {
-			throw new ResponseStatusException(
-					HttpStatus.NOT_FOUND,
-					"Integrante não encontrado para reordenação");
+			throw new ResourceNotFoundException("Integrante não encontrado para reordenação");
 		}
 
 		for (TeamMember member : members) {
@@ -125,9 +121,7 @@ public class TeamService {
 
 	private TeamMember findMember(Long id) {
 		return repository.findById(id)
-				.orElseThrow(() -> new ResponseStatusException(
-						HttpStatus.NOT_FOUND,
-						"Integrante não encontrado"));
+				.orElseThrow(() -> new ResourceNotFoundException("Integrante não encontrado"));
 	}
 
 	private void applyMemberFields(
@@ -141,8 +135,7 @@ public class TeamService {
 			boolean active,
 			int displayOrder) {
 		if (coordinator && category != TeamMemberCategory.FACULTY) {
-			throw new ResponseStatusException(
-					HttpStatus.BAD_REQUEST,
+			throw new BusinessValidationException(
 					"Apenas integrantes da categoria FACULTY podem atuar como coordenadores");
 		}
 

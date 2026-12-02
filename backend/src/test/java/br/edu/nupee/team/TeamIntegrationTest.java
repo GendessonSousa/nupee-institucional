@@ -87,7 +87,12 @@ class TeamIntegrationTest {
 				.andExpect(jsonPath("$.photoFilename").doesNotExist());
 
 		mockMvc.perform(get("/api/admin/team/999999"))
-				.andExpect(status().isNotFound());
+				.andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.timestamp").isNotEmpty())
+				.andExpect(jsonPath("$.status").value(404))
+				.andExpect(jsonPath("$.message").value("Integrante não encontrado"))
+				.andExpect(jsonPath("$.fieldErrors").isArray())
+				.andExpect(jsonPath("$.fieldErrors.length()").value(0));
 	}
 
 	@Test
@@ -169,7 +174,11 @@ class TeamIntegrationTest {
 		mockMvc.perform(put("/api/admin/team/999999")
 						.contentType(MediaType.APPLICATION_JSON)
 						.content(updateBody))
-				.andExpect(status().isNotFound());
+				.andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.timestamp").isNotEmpty())
+				.andExpect(jsonPath("$.status").value(404))
+				.andExpect(jsonPath("$.message").value("Integrante não encontrado"))
+				.andExpect(jsonPath("$.fieldErrors.length()").value(0));
 	}
 
 	@Test
@@ -242,12 +251,19 @@ class TeamIntegrationTest {
 		mockMvc.perform(patch("/api/admin/team/reorder")
 						.contentType(MediaType.APPLICATION_JSON)
 						.content(duplicateIdsBody))
-				.andExpect(status().isBadRequest());
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.timestamp").isNotEmpty())
+				.andExpect(jsonPath("$.status").value(400))
+				.andExpect(jsonPath("$.message").value("IDs duplicados na lista de reordenação"))
+				.andExpect(jsonPath("$.fieldErrors.length()").value(0));
 
 		mockMvc.perform(patch("/api/admin/team/reorder")
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("{\"items\": [null]}"))
-				.andExpect(status().isBadRequest());
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.timestamp").isNotEmpty())
+				.andExpect(jsonPath("$.status").value(400))
+				.andExpect(jsonPath("$.fieldErrors[0].field").value("items[0]"));
 
 		String missingIdBody = """
 				{
@@ -261,7 +277,11 @@ class TeamIntegrationTest {
 		mockMvc.perform(patch("/api/admin/team/reorder")
 						.contentType(MediaType.APPLICATION_JSON)
 						.content(missingIdBody))
-				.andExpect(status().isNotFound());
+				.andExpect(status().isNotFound())
+				.andExpect(jsonPath("$.timestamp").isNotEmpty())
+				.andExpect(jsonPath("$.status").value(404))
+				.andExpect(jsonPath("$.message").value("Integrante não encontrado para reordenação"))
+				.andExpect(jsonPath("$.fieldErrors.length()").value(0));
 
 		assertThat(repository.findById(memberC.getId()).orElseThrow().getDisplayOrder()).isEqualTo(0);
 		assertThat(repository.findById(memberB.getId()).orElseThrow().getDisplayOrder()).isEqualTo(2);
@@ -281,7 +301,12 @@ class TeamIntegrationTest {
 		mockMvc.perform(post("/api/admin/team")
 						.contentType(MediaType.APPLICATION_JSON)
 						.content(studentCoordinatorBody))
-				.andExpect(status().isBadRequest());
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.timestamp").isNotEmpty())
+				.andExpect(jsonPath("$.status").value(400))
+				.andExpect(jsonPath("$.message")
+						.value("Apenas integrantes da categoria FACULTY podem atuar como coordenadores"))
+				.andExpect(jsonPath("$.fieldErrors.length()").value(0));
 
 		String over160 = "a".repeat(161);
 		String over500Url = "https://lattes.cnpq.br/" + "1".repeat(485);

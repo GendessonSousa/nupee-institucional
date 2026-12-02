@@ -8,6 +8,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import br.edu.nupee.common.exception.BusinessValidationException;
+import br.edu.nupee.common.exception.ResourceNotFoundException;
 import br.edu.nupee.team.dto.CreateTeamMemberRequest;
 import br.edu.nupee.team.dto.ReorderTeamMembersRequest;
 import br.edu.nupee.team.dto.TeamMemberResponse;
@@ -20,9 +22,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.http.HttpStatus;
 import org.springframework.test.util.ReflectionTestUtils;
-import org.springframework.web.server.ResponseStatusException;
 
 @ExtendWith(MockitoExtension.class)
 class TeamServiceTest {
@@ -68,9 +68,8 @@ class TeamServiceTest {
 		assertThat(service.getById(10L).active()).isFalse();
 
 		assertThatThrownBy(() -> service.getById(99L))
-				.isInstanceOf(ResponseStatusException.class)
-				.satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode())
-						.isEqualTo(HttpStatus.NOT_FOUND));
+				.isInstanceOf(ResourceNotFoundException.class)
+				.hasMessage("Integrante não encontrado");
 	}
 
 	@Test
@@ -117,9 +116,8 @@ class TeamServiceTest {
 				1);
 
 		assertThatThrownBy(() -> service.create(request))
-				.isInstanceOf(ResponseStatusException.class)
-				.satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode())
-						.isEqualTo(HttpStatus.BAD_REQUEST));
+				.isInstanceOf(BusinessValidationException.class)
+				.hasMessage("Apenas integrantes da categoria FACULTY podem atuar como coordenadores");
 
 		verify(repository, never()).saveAndFlush(any());
 	}
@@ -162,9 +160,8 @@ class TeamServiceTest {
 				1);
 
 		assertThatThrownBy(() -> service.update(5L, invalidCoordinator))
-				.isInstanceOf(ResponseStatusException.class)
-				.satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode())
-						.isEqualTo(HttpStatus.BAD_REQUEST));
+				.isInstanceOf(BusinessValidationException.class)
+				.hasMessage("Apenas integrantes da categoria FACULTY podem atuar como coordenadores");
 	}
 
 	@Test
@@ -199,17 +196,15 @@ class TeamServiceTest {
 		assertThatThrownBy(() -> service.reorder(new ReorderTeamMembersRequest(List.of(
 				new ReorderTeamMembersRequest.TeamMemberOrderItem(1L, 1),
 				new ReorderTeamMembersRequest.TeamMemberOrderItem(1L, 2)))))
-				.isInstanceOf(ResponseStatusException.class)
-				.satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode())
-						.isEqualTo(HttpStatus.BAD_REQUEST));
+				.isInstanceOf(BusinessValidationException.class)
+				.hasMessage("IDs duplicados na lista de reordenação");
 
 		when(repository.findAllById(anyIterable())).thenReturn(List.of(m1));
 		assertThatThrownBy(() -> service.reorder(new ReorderTeamMembersRequest(List.of(
 				new ReorderTeamMembersRequest.TeamMemberOrderItem(1L, 1),
 				new ReorderTeamMembersRequest.TeamMemberOrderItem(999L, 2)))))
-				.isInstanceOf(ResponseStatusException.class)
-				.satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode())
-						.isEqualTo(HttpStatus.NOT_FOUND));
+				.isInstanceOf(ResourceNotFoundException.class)
+				.hasMessage("Integrante não encontrado para reordenação");
 	}
 
 	private TeamMember buildMember(

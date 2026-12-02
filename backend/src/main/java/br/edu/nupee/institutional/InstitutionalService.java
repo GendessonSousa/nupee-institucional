@@ -1,15 +1,14 @@
 package br.edu.nupee.institutional;
 
+import br.edu.nupee.common.exception.ResourceNotFoundException;
 import br.edu.nupee.institutional.dto.InstitutionalContactDto;
 import br.edu.nupee.institutional.dto.InstitutionalInfoResponse;
 import br.edu.nupee.institutional.dto.InstitutionalPartnerDto;
 import br.edu.nupee.institutional.dto.PillarItemDto;
 import br.edu.nupee.institutional.dto.UpdateInstitutionalInfoRequest;
 import java.util.List;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class InstitutionalService {
@@ -59,9 +58,7 @@ public class InstitutionalService {
 
 	private InstitutionalInfo findSingleton() {
 		return repository.findById(InstitutionalInfo.SINGLETON_ID)
-				.orElseThrow(() -> new ResponseStatusException(
-						HttpStatus.NOT_FOUND,
-						"Informações institucionais não encontradas"));
+				.orElseThrow(() -> new ResourceNotFoundException("Informações institucionais não encontradas"));
 	}
 
 	private String normalizeOptional(String value) {
