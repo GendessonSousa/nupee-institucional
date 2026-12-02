@@ -170,3 +170,12 @@ npm run build
 ```
 
 > **Nota para Windows PowerShell:** se a política de execução de scripts do PowerShell bloquear `npm`, execute usando `npm.cmd` (por exemplo: `npm.cmd run build`).
+
+---
+
+## Decisões Arquiteturais (ADRs)
+
+Os registros de decisão arquitetural ficam documentados em `docs/adr/`:
+
+- [ADR-0001 — Autenticação administrativa por sessão stateful do Spring Security com proteção CSRF](docs/adr/0001-autenticacao-sessao-spring-security-csrf.md)
+- [ADR-0002 — Estratégia de armazenamento de imagens em produção via `PhotoStorageService`](docs/adr/0002-armazenamento-imagens-producao.md)
