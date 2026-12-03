@@ -129,6 +129,45 @@ describe('apiClient', () => {
     expect(fetchSpy).toHaveBeenCalledWith('/api/auth/csrf', expect.objectContaining({ method: 'GET' }));
   });
 
+  it('sends FormData without forcing Content-Type JSON header while preserving CSRF header', async () => {
+    document.cookie = 'XSRF-TOKEN=csrf-upload';
+    const formData = new FormData();
+    formData.append('file', new File(['abc'], 'foto.jpg', { type: 'image/jpeg' }));
+
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ id: '7', photoUrl: '/api/public/media/team/foto.jpg' }), {
+          status: 200,
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ status: 413, message: 'O arquivo enviado excede o tamanho máximo permitido.', fieldErrors: [] }),
+          { status: 413 },
+        ),
+      );
+
+    const uploaded = await apiRequest<{ id: string; photoUrl: string }>('/api/admin/team/7/photo', {
+      method: 'POST',
+      body: formData,
+    });
+    expect(uploaded.photoUrl).toBe('/api/public/media/team/foto.jpg');
+
+    const [, init] = fetchSpy.mock.calls[0]!;
+    const headers = init?.headers as Record<string, string>;
+    expect(headers['X-XSRF-TOKEN']).toBe('csrf-upload');
+    expect(headers['Content-Type']).toBeUndefined();
+    expect(init?.body).toBe(formData);
+
+    await expect(
+      apiRequest('/api/admin/team/7/photo', { method: 'POST', body: formData }),
+    ).rejects.toMatchObject({
+      status: 413,
+      message: 'O arquivo enviado excede o tamanho máximo permitido.',
+    });
+  });
+
   it('uses rotated CSRF cookie on subsequent calls and re-fetches after logout clears cookie', async () => {
     document.cookie = 'XSRF-TOKEN=token-antigo';
     const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {

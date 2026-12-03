@@ -76,6 +76,16 @@ export function AdminLayout() {
               >
                 Informações Institucionais
               </NavLink>
+              <NavLink
+                to="/admin/equipe"
+                className={({ isActive }) =>
+                  isActive
+                    ? 'nupee-admin-nav__link nupee-admin-nav__link--active'
+                    : 'nupee-admin-nav__link'
+                }
+              >
+                Equipe
+              </NavLink>
             </div>
 
             <Link to="/" className="nupee-admin-nav__public">

@@ -313,4 +313,55 @@ describe('App authentication and routing integration', () => {
       ).toBeInTheDocument();
     });
   });
+
+  it('protects /admin/equipe route and navigates cleanly between institutional and team panels', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      if (url === '/api/auth/me') {
+        return new Response(
+          JSON.stringify({ status: 401, message: 'Autenticação necessária.', fieldErrors: [] }),
+          { status: 401 },
+        );
+      }
+      if (url === '/api/auth/login') {
+        return new Response(
+          JSON.stringify({ id: '1', name: 'Admin NUPEE', email: 'admin@nupee.edu.br' }),
+          { status: 200 },
+        );
+      }
+      if (url === '/api/admin/team') {
+        return new Response(JSON.stringify([]), { status: 200 });
+      }
+      if (url === '/api/admin/institutional') {
+        return new Response(JSON.stringify(INSTITUTIONAL_PRELIMINARY_CONTENT), { status: 200 });
+      }
+      return new Response(null, { status: 404 });
+    });
+
+    const user = userEvent.setup();
+    renderAt('/admin/equipe');
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: 'Acesso restrito' })).toBeInTheDocument();
+    });
+
+    await user.type(screen.getByLabelText(/E-mail/i), 'admin@nupee.edu.br');
+    await user.type(screen.getByLabelText(/Senha/i), 'senhafortenupee');
+    await user.click(screen.getByRole('button', { name: 'Entrar no painel' }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: 'Equipe do NUPEE' })).toBeInTheDocument();
+    });
+    expect(await screen.findByText('Nenhum integrante cadastrado até o momento.')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('link', { name: 'Informações Institucionais' }));
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: 'Informações Institucionais' })).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('link', { name: 'Equipe' }));
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: 'Equipe do NUPEE' })).toBeInTheDocument();
+    });
+  });
 });

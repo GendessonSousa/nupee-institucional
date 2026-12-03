@@ -1,7 +1,7 @@
 export type TeamMemberCategory = 'FACULTY' | 'STUDENT';
 
 export interface TeamMemberLinks {
-  lattesUrl?: string;
+  lattesUrl?: string | null;
 }
 
 export interface TeamMember {
@@ -9,12 +9,43 @@ export interface TeamMember {
   name: string;
   category: TeamMemberCategory;
   isCoordinator?: boolean;
-  role?: string;
-  bio?: string;
-  photoUrl?: string;
-  links?: TeamMemberLinks;
+  role?: string | null;
+  bio?: string | null;
+  photoUrl?: string | null;
+  links?: TeamMemberLinks | null;
   active: boolean;
   displayOrder: number;
+}
+
+export interface CreateTeamMemberPayload {
+  name: string;
+  category: TeamMemberCategory;
+  isCoordinator: boolean;
+  role: string | null;
+  bio: string | null;
+  lattesUrl: string | null;
+  active: boolean;
+  displayOrder: number;
+}
+
+export interface UpdateTeamMemberPayload {
+  name: string;
+  category: TeamMemberCategory;
+  isCoordinator: boolean;
+  role: string | null;
+  bio: string | null;
+  lattesUrl: string | null;
+  active: boolean;
+  displayOrder: number;
+}
+
+export interface TeamMemberOrderItem {
+  id: number;
+  displayOrder: number;
+}
+
+export interface ReorderTeamMembersPayload {
+  items: TeamMemberOrderItem[];
 }
 
 export interface TeamGroupPhoto {
