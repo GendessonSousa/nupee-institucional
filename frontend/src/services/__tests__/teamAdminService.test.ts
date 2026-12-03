@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetApiClientState } from '../apiClient';
 import { teamAdminService } from '../teamAdminService';
 
@@ -7,6 +7,11 @@ describe('teamAdminService', () => {
     resetApiClientState();
     document.cookie = 'XSRF-TOKEN=csrf-team';
     vi.restoreAllMocks();
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.resetModules();
   });
 
   it('calls CRUD, status, reorder, and photo endpoints with expected contracts', async () => {
@@ -100,5 +105,63 @@ describe('teamAdminService', () => {
       '/api/admin/team/10/photo',
       expect.objectContaining({ method: 'DELETE' }),
     );
+  });
+
+  it('normalizes returned photoUrl values using trimmed VITE_API_BASE_URL across team admin endpoints', async () => {
+    vi.stubEnv('VITE_API_BASE_URL', '  https://api.nupee.edu.br/  ');
+    vi.resetModules();
+
+    const { teamAdminService: configuredService } = await import('../teamAdminService');
+    const baseMember = {
+      id: '22',
+      name: 'Prof. Ricardo Mendes',
+      category: 'FACULTY' as const,
+      isCoordinator: false,
+      role: 'Docente',
+      bio: null,
+      photoUrl: '/api/public/media/team/ricardo.jpg',
+      links: null,
+      active: true,
+      displayOrder: 0,
+    };
+
+    vi.spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify([
+            baseMember,
+            { ...baseMember, id: '23', name: 'Sem Foto', photoUrl: null },
+          ]),
+          { status: 200 },
+        ),
+      )
+      .mockResolvedValueOnce(new Response(JSON.stringify(baseMember), { status: 200 }))
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({ ...baseMember, photoUrl: '/api/public/media/team/ricardo-v2.jpg' }),
+          { status: 200 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify([{ ...baseMember, displayOrder: 1 }]), { status: 200 }),
+      )
+      .mockResolvedValueOnce(new Response(JSON.stringify({ ...baseMember, photoUrl: null }), { status: 200 }));
+
+    const members = await configuredService.listMembers();
+    expect(members[0]?.photoUrl).toBe('https://api.nupee.edu.br/api/public/media/team/ricardo.jpg');
+    expect(members[1]?.photoUrl).toBeNull();
+
+    const fetched = await configuredService.getMember('22');
+    expect(fetched.photoUrl).toBe('https://api.nupee.edu.br/api/public/media/team/ricardo.jpg');
+
+    const file = new File(['imgbytes'], 'ricardo-v2.jpg', { type: 'image/jpeg' });
+    const uploaded = await configuredService.uploadMemberPhoto('22', file);
+    expect(uploaded.photoUrl).toBe('https://api.nupee.edu.br/api/public/media/team/ricardo-v2.jpg');
+
+    const reordered = await configuredService.reorderMembers([{ id: 22, displayOrder: 1 }]);
+    expect(reordered[0]?.photoUrl).toBe('https://api.nupee.edu.br/api/public/media/team/ricardo.jpg');
+
+    const deleted = await configuredService.deleteMemberPhoto('22');
+    expect(deleted.photoUrl).toBeNull();
   });
 });

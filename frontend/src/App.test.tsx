@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -7,6 +7,8 @@ import { AuthProvider } from './contexts/AuthContext';
 import { resetApiClientState } from './services/apiClient';
 import { toUpdateInstitutionalPayload } from './services/institutionalAdminService';
 import { INSTITUTIONAL_TEST_FIXTURE } from './test/fixtures/institutionalFixture';
+import type { InstitutionalInfo } from './types/institutional';
+import type { TeamMember, UpdateTeamMemberPayload } from './types/team';
 
 function renderAt(initialEntries: string | string[]) {
   const entries = Array.isArray(initialEntries) ? initialEntries : [initialEntries];
@@ -386,5 +388,340 @@ describe('App authentication and routing integration', () => {
     await waitFor(() => {
       expect(screen.getByRole('heading', { name: 'Equipe do NUPEE' })).toBeInTheDocument();
     });
+  });
+
+  it('completes end-to-end admin workflow (login with field errors -> institutional -> team CRUD/photo/reorder/status -> public landing page)', async () => {
+    let authenticated = false;
+    let institutionalState: InstitutionalInfo = structuredClone({
+      ...INSTITUTIONAL_TEST_FIXTURE,
+      updatedAt: '2026-12-02T12:00:00Z',
+    });
+    let membersState: TeamMember[] = [
+      {
+        id: '1',
+        name: 'Profa. Dra. Helena',
+        category: 'FACULTY',
+        isCoordinator: true,
+        role: 'Coordenadora',
+        bio: 'Coordenação científica.',
+        photoUrl: null,
+        links: null,
+        active: true,
+        displayOrder: 0,
+      },
+      {
+        id: '2',
+        name: 'Lucas Andrade',
+        category: 'STUDENT',
+        isCoordinator: false,
+        role: 'Pesquisador discente',
+        bio: null,
+        photoUrl: null,
+        links: null,
+        active: true,
+        displayOrder: 0,
+      },
+    ];
+    let nextId = 3;
+
+    const sortMembers = (list: TeamMember[]) =>
+      [...list].sort(
+        (a, b) =>
+          Number(Boolean(b.isCoordinator)) - Number(Boolean(a.isCoordinator)) ||
+          a.displayOrder - b.displayOrder ||
+          a.name.localeCompare(b.name, 'pt-BR'),
+      );
+
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:e2e-photo-preview');
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = String(input);
+      const method = init?.method ?? 'GET';
+
+      if (url === '/api/auth/me' && method === 'GET') {
+        if (!authenticated) {
+          return new Response(
+            JSON.stringify({ status: 401, message: 'Autenticação necessária.', fieldErrors: [] }),
+            { status: 401 },
+          );
+        }
+        return new Response(
+          JSON.stringify({ id: '1', name: 'Admin NUPEE', email: 'admin@nupee.edu.br' }),
+          { status: 200 },
+        );
+      }
+
+      if (url === '/api/auth/login' && method === 'POST') {
+        const payload = JSON.parse(String(init?.body)) as { email: string; password: string };
+        if (payload.email === 'invalido@nupee.edu.br') {
+          return new Response(
+            JSON.stringify({
+              status: 400,
+              message: 'Erro de validação nos dados enviados.',
+              fieldErrors: [{ field: 'email', message: 'E-mail não reconhecido pelo servidor.' }],
+            }),
+            { status: 400 },
+          );
+        }
+        authenticated = true;
+        return new Response(
+          JSON.stringify({ id: '1', name: 'Admin NUPEE', email: payload.email }),
+          { status: 200 },
+        );
+      }
+
+      if (url === '/api/admin/institutional' && method === 'GET') {
+        return new Response(JSON.stringify(institutionalState), { status: 200 });
+      }
+
+      if (url === '/api/admin/institutional' && method === 'PUT') {
+        const body = JSON.parse(String(init?.body)) as Record<string, unknown>;
+        institutionalState = {
+          ...institutionalState,
+          heroEyebrow: String(body.heroEyebrow),
+          updatedAt: '2026-12-03T00:10:00Z',
+        };
+        return new Response(JSON.stringify(institutionalState), { status: 200 });
+      }
+
+      if (url === '/api/admin/team' && method === 'GET') {
+        return new Response(JSON.stringify(sortMembers(membersState)), { status: 200 });
+      }
+
+      if (url === '/api/admin/team' && method === 'POST') {
+        const body = JSON.parse(String(init?.body)) as UpdateTeamMemberPayload;
+        const created: TeamMember = {
+          id: String(nextId++),
+          name: body.name,
+          category: body.category,
+          isCoordinator: body.isCoordinator,
+          role: body.role,
+          bio: body.bio,
+          photoUrl: null,
+          links: body.lattesUrl ? { lattesUrl: body.lattesUrl } : null,
+          active: body.active,
+          displayOrder: body.displayOrder,
+        };
+        membersState = [...membersState, created];
+        return new Response(JSON.stringify(created), { status: 201 });
+      }
+
+      const updateMatch = url.match(/^\/api\/admin\/team\/(\d+)$/);
+      if (updateMatch && method === 'PUT') {
+        const targetId = updateMatch[1]!;
+        const body = JSON.parse(String(init?.body)) as UpdateTeamMemberPayload;
+        membersState = membersState.map((member) =>
+          member.id === targetId
+            ? {
+                ...member,
+                name: body.name,
+                category: body.category,
+                isCoordinator: body.isCoordinator,
+                role: body.role,
+                bio: body.bio,
+                links: body.lattesUrl ? { lattesUrl: body.lattesUrl } : null,
+                active: body.active,
+                displayOrder: body.displayOrder,
+              }
+            : member,
+        );
+        return new Response(JSON.stringify(membersState.find((m) => m.id === targetId)), { status: 200 });
+      }
+
+      const photoMatch = url.match(/^\/api\/admin\/team\/(\d+)\/photo$/);
+      if (photoMatch && method === 'POST') {
+        const targetId = photoMatch[1]!;
+        membersState = membersState.map((member) =>
+          member.id === targetId
+            ? { ...member, photoUrl: `/api/public/media/team/member-${targetId}.jpg` }
+            : member,
+        );
+        return new Response(JSON.stringify(membersState.find((m) => m.id === targetId)), { status: 200 });
+      }
+
+      if (url === '/api/admin/team/reorder' && method === 'PATCH') {
+        const body = JSON.parse(String(init?.body)) as {
+          items: Array<{ id: number; displayOrder: number }>;
+        };
+        const orderMap = new Map(body.items.map((item) => [String(item.id), item.displayOrder]));
+        membersState = membersState.map((member) =>
+          orderMap.has(member.id) ? { ...member, displayOrder: orderMap.get(member.id)! } : member,
+        );
+        return new Response(JSON.stringify(sortMembers(membersState)), { status: 200 });
+      }
+
+      const statusMatch = url.match(/^\/api\/admin\/team\/(\d+)\/status$/);
+      if (statusMatch && method === 'PATCH') {
+        const targetId = statusMatch[1]!;
+        const body = JSON.parse(String(init?.body)) as { active: boolean };
+        membersState = membersState.map((member) =>
+          member.id === targetId ? { ...member, active: body.active } : member,
+        );
+        return new Response(JSON.stringify(membersState.find((m) => m.id === targetId)), { status: 200 });
+      }
+
+      if (url === '/api/public/institutional' && method === 'GET') {
+        return new Response(JSON.stringify(institutionalState), { status: 200 });
+      }
+
+      if (url === '/api/public/team' && method === 'GET') {
+        return new Response(
+          JSON.stringify(sortMembers(membersState).filter((member) => member.active)),
+          { status: 200 },
+        );
+      }
+
+      return new Response(null, { status: 404 });
+    });
+
+    const user = userEvent.setup();
+    renderAt('/admin/institucional');
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: 'Acesso restrito' })).toBeInTheDocument();
+    });
+
+    // Backend 400 fieldErrors no LoginPage
+    const emailInput = screen.getByLabelText(/E-mail/i);
+    const passwordInput = screen.getByLabelText(/Senha/i);
+    await user.type(emailInput, 'invalido@nupee.edu.br');
+    await user.type(passwordInput, 'senhatemporaria');
+    await user.click(screen.getByRole('button', { name: 'Entrar no painel' }));
+
+    expect(await screen.findByText('E-mail não reconhecido pelo servidor.')).toBeInTheDocument();
+    expect(emailInput).toHaveAttribute('aria-invalid', 'true');
+
+    // Login válido
+    await user.clear(emailInput);
+    await user.type(emailInput, 'admin@nupee.edu.br');
+    await user.click(screen.getByRole('button', { name: 'Entrar no painel' }));
+
+    // Edição institucional
+    const eyebrowInput = await screen.findByLabelText(/Sobretítulo de abertura/i);
+    await user.clear(eyebrowInput);
+    await user.type(eyebrowInput, 'NUPEE • Endodontia Integrada');
+    await user.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+    expect(
+      await screen.findByText('Informações institucionais atualizadas com sucesso.'),
+    ).toBeInTheDocument();
+
+    // Navega para Equipe
+    await user.click(screen.getByRole('link', { name: 'Equipe' }));
+    expect(await screen.findByText('Lucas Andrade')).toBeInTheDocument();
+
+    // Cria novo integrante com foto
+    await user.click(screen.getByRole('button', { name: 'Novo integrante' }));
+    await user.type(screen.getByLabelText(/Nome completo/i), 'Mariana Costa');
+    await user.selectOptions(screen.getByLabelText(/Categoria/i), 'STUDENT');
+    await user.type(screen.getByLabelText(/Cargo ou atuação/i), 'Iniciação Científica');
+    const photoFile = new File(['jpegbytes'], 'mariana.jpg', { type: 'image/jpeg' });
+    await user.upload(screen.getByLabelText(/Fotografia individual/i), photoFile);
+    await user.click(screen.getByRole('button', { name: 'Cadastrar integrante' }));
+
+    expect(
+      await screen.findByText('Fotografia de "Mariana Costa" atualizada com sucesso.'),
+    ).toBeInTheDocument();
+
+    // Edita integrante existente
+    const regularRegion = screen.getByRole('region', { name: 'Docentes e discentes pesquisadores' });
+    const lucasArticle = within(regularRegion).getByText('Lucas Andrade').closest('li')!;
+    await user.click(within(lucasArticle).getByRole('button', { name: 'Editar' }));
+    const memberNameInput = screen.getByLabelText(/Nome completo/i);
+    await user.clear(memberNameInput);
+    await user.type(memberNameInput, 'Lucas Andrade Silva');
+    await user.click(screen.getByRole('button', { name: 'Salvar alterações' }));
+    expect(
+      await screen.findByText('Dados de "Lucas Andrade Silva" atualizados com sucesso.'),
+    ).toBeInTheDocument();
+
+    // Reordena Mariana Costa para o topo do grupo
+    await user.click(
+      within(regularRegion).getByRole('button', { name: 'Subir Mariana Costa na ordem' }),
+    );
+    expect(
+      await screen.findByText('Ordem de exibição da equipe atualizada com sucesso.'),
+    ).toBeInTheDocument();
+
+    // Desativa e reativa Mariana, depois desativa Lucas Andrade Silva para validar filtro na landing
+    const marianaItem = within(regularRegion).getByText('Mariana Costa').closest('li')!;
+    await user.click(within(marianaItem).getByRole('button', { name: 'Desativar integrante' }));
+    await user.click(screen.getByRole('button', { name: 'Confirmar desativação' }));
+    expect(
+      await screen.findByText('Integrante "Mariana Costa" desativado com sucesso.'),
+    ).toBeInTheDocument();
+
+    const marianaInactiveItem = within(regularRegion).getByText('Mariana Costa').closest('li')!;
+    await user.click(within(marianaInactiveItem).getByRole('button', { name: 'Ativar integrante' }));
+    expect(
+      await screen.findByText('Integrante "Mariana Costa" ativado com sucesso.'),
+    ).toBeInTheDocument();
+
+    const lucasUpdatedItem = within(regularRegion).getByText('Lucas Andrade Silva').closest('li')!;
+    await user.click(within(lucasUpdatedItem).getByRole('button', { name: 'Desativar integrante' }));
+    await user.click(screen.getByRole('button', { name: 'Confirmar desativação' }));
+    expect(
+      await screen.findByText('Integrante "Lucas Andrade Silva" desativado com sucesso.'),
+    ).toBeInTheDocument();
+
+    // Conferência na landing page pública
+    await user.click(screen.getByRole('link', { name: 'Ver site público' }));
+    expect(await screen.findByText('NUPEE • Endodontia Integrada')).toBeInTheDocument();
+    expect(screen.getByText('Profa. Dra. Helena')).toBeInTheDocument();
+    expect(screen.getByText('Mariana Costa')).toBeInTheDocument();
+    const marianaCardImage = screen.getByRole('img', { name: 'Foto de Mariana Costa' });
+    expect(marianaCardImage).toHaveAttribute('src', '/api/public/media/team/member-3.jpg');
+    expect(screen.queryByText('Lucas Andrade Silva')).not.toBeInTheDocument();
+  });
+
+  it('redirects to /login with expiration notice on unexpected 401 during /admin/equipe action', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+      const url = String(input);
+      const method = init?.method ?? 'GET';
+      if (url === '/api/auth/me' && method === 'GET') {
+        return new Response(
+          JSON.stringify({ id: '1', name: 'Admin NUPEE', email: 'admin@nupee.edu.br' }),
+          { status: 200 },
+        );
+      }
+      if (url === '/api/admin/team' && method === 'GET') {
+        return new Response(
+          JSON.stringify([
+            {
+              id: '2',
+              name: 'Lucas Andrade',
+              category: 'STUDENT',
+              isCoordinator: false,
+              role: 'Pesquisador discente',
+              bio: null,
+              photoUrl: null,
+              links: null,
+              active: true,
+              displayOrder: 0,
+            },
+          ]),
+          { status: 200 },
+        );
+      }
+      if (url === '/api/admin/team/2/status' && method === 'PATCH') {
+        return new Response(
+          JSON.stringify({ status: 401, message: 'Autenticação necessária.', fieldErrors: [] }),
+          { status: 401 },
+        );
+      }
+      return new Response(null, { status: 404 });
+    });
+
+    const user = userEvent.setup();
+    renderAt('/admin/equipe');
+
+    await screen.findByText('Lucas Andrade');
+    await user.click(screen.getByRole('button', { name: 'Desativar integrante' }));
+    await user.click(screen.getByRole('button', { name: 'Confirmar desativação' }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: 'Acesso restrito' })).toBeInTheDocument();
+    });
+    expect(screen.getByText('Sua sessão expirou. Faça login novamente.')).toBeInTheDocument();
   });
 });

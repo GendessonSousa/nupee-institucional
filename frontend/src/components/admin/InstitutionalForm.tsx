@@ -357,6 +357,9 @@ export function InstitutionalForm({ initialData, onSave }: InstitutionalFormProp
       setSaveSuccess('Informações institucionais atualizadas com sucesso.');
     } catch (error) {
       if (error instanceof ApiError) {
+        if (error.status === 401) {
+          return;
+        }
         if (error.fieldErrors.length > 0) {
           const mappedErrors: FieldErrors = {};
           for (const item of error.fieldErrors) {
