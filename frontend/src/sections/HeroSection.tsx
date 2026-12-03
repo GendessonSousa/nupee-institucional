@@ -8,8 +8,8 @@ import './HeroSection.css';
 interface HeroSectionProps {
   eyebrow: string;
   description: string;
-  quoteText?: string;
-  quoteAuthor?: string;
+  quoteText?: string | null;
+  quoteAuthor?: string | null;
 }
 
 export function HeroSection({

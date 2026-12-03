@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { Button } from '../components/ui/Button';
 import { Container } from '../components/ui/Container';
 import { EndodonticMotif } from '../components/ui/EndodonticMotif';
 import { SectionHeading } from '../components/ui/SectionHeading';
@@ -13,6 +15,9 @@ interface TeamSectionProps {
   members: TeamMember[];
   groupPhoto?: TeamGroupPhoto;
   content?: TeamSectionContent;
+  loading?: boolean;
+  error?: string | null;
+  onRetry?: () => void;
 }
 
 const DEFAULT_TEAM_CONTENT: TeamSectionContent = {
@@ -36,6 +41,8 @@ function renderDirectoryPanel(
   groupKey: 'faculty' | 'students',
   copy: TeamGroupCopy,
   groupMembers: TeamMember[],
+  failedPhotoUrls: Set<string>,
+  onPhotoError: (photoUrl: string) => void,
 ) {
   if (groupMembers.length === 0) {
     return null;
@@ -55,36 +62,42 @@ function renderDirectoryPanel(
       </div>
 
       <ol className={listClassName}>
-        {groupMembers.map((member, index) => (
-          <li key={member.id} className="nupee-team__member-item">
-            {member.photoUrl ? (
-              <img
-                className="nupee-team__member-photo"
-                src={member.photoUrl}
-                alt={`Foto de ${member.name}`}
-              />
-            ) : (
-              <span className="nupee-team__member-index" aria-hidden="true">
-                {formatDisplayIndex(index + 1)}
-              </span>
-            )}
-            <div className="nupee-team__member-body">
-              <span className="nupee-team__member-name">{member.name}</span>
-              {member.role ? <span className="nupee-team__member-meta">{member.role}</span> : null}
-              {member.bio ? <p className="nupee-team__member-bio">{member.bio}</p> : null}
-              {member.links?.lattesUrl ? (
-                <a
-                  className="nupee-team__member-link"
-                  href={member.links.lattesUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Currículo Lattes
-                </a>
-              ) : null}
-            </div>
-          </li>
-        ))}
+        {groupMembers.map((member, index) => {
+          const photoUrl = member.photoUrl ?? null;
+          const showPhoto = Boolean(photoUrl) && !failedPhotoUrls.has(photoUrl!);
+
+          return (
+            <li key={member.id} className="nupee-team__member-item">
+              {showPhoto ? (
+                <img
+                  className="nupee-team__member-photo"
+                  src={photoUrl!}
+                  alt={`Foto de ${member.name}`}
+                  onError={() => onPhotoError(photoUrl!)}
+                />
+              ) : (
+                <span className="nupee-team__member-index" aria-hidden="true">
+                  {formatDisplayIndex(index + 1)}
+                </span>
+              )}
+              <div className="nupee-team__member-body">
+                <span className="nupee-team__member-name">{member.name}</span>
+                {member.role ? <span className="nupee-team__member-meta">{member.role}</span> : null}
+                {member.bio ? <p className="nupee-team__member-bio">{member.bio}</p> : null}
+                {member.links?.lattesUrl ? (
+                  <a
+                    className="nupee-team__member-link"
+                    href={member.links.lattesUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Currículo Lattes
+                  </a>
+                ) : null}
+              </div>
+            </li>
+          );
+        })}
       </ol>
     </div>
   );
@@ -94,7 +107,23 @@ export function TeamSection({
   members,
   groupPhoto,
   content = DEFAULT_TEAM_CONTENT,
+  loading = false,
+  error = null,
+  onRetry,
 }: TeamSectionProps) {
+  const [failedPhotoUrls, setFailedPhotoUrls] = useState<Set<string>>(() => new Set());
+
+  function markPhotoFailed(photoUrl: string) {
+    setFailedPhotoUrls((prev) => {
+      if (prev.has(photoUrl)) {
+        return prev;
+      }
+      const next = new Set(prev);
+      next.add(photoUrl);
+      return next;
+    });
+  }
+
   const activeMembers = members
     .filter((member) => member.active)
     .sort((a, b) => a.displayOrder - b.displayOrder || a.name.localeCompare(b.name, 'pt-BR'));
@@ -156,7 +185,34 @@ export function TeamSection({
           </figure>
         ) : null}
 
-        {hasActiveMembers ? (
+        {loading ? (
+          <div className="nupee-public-status" role="status" aria-live="polite">
+            <p className="nupee-public-status__text">Carregando relação de integrantes do NUPEE...</p>
+          </div>
+        ) : null}
+
+        {!loading && error ? (
+          <div className="nupee-public-status nupee-public-status--error" role="alert">
+            <p className="nupee-public-status__text">{error}</p>
+            {onRetry ? (
+              <div>
+                <Button type="button" variant="outline" size="sm" onClick={onRetry}>
+                  Tentar novamente
+                </Button>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+
+        {!loading && !error && !hasActiveMembers ? (
+          <div className="nupee-public-status">
+            <p className="nupee-public-status__text">
+              Nenhum integrante ativo divulgado no momento.
+            </p>
+          </div>
+        ) : null}
+
+        {!loading && !error && hasActiveMembers ? (
           <div className={layoutClass}>
             {hasCoordinators ? (
               <div className={leadsClass}>
@@ -164,6 +220,8 @@ export function TeamSection({
                   const hasFooter = Boolean(
                     coordinator.links?.lattesUrl || content.coordinatorBadge,
                   );
+                  const photoUrl = coordinator.photoUrl ?? null;
+                  const showPhoto = Boolean(photoUrl) && !failedPhotoUrls.has(photoUrl!);
 
                   return (
                     <article
@@ -184,11 +242,12 @@ export function TeamSection({
                               {coordinator.name}
                             </h3>
                           </div>
-                          {coordinator.photoUrl ? (
+                          {showPhoto ? (
                             <img
                               className="nupee-team__lead-photo"
-                              src={coordinator.photoUrl}
+                              src={photoUrl!}
                               alt={`Retrato de ${coordinator.name}`}
+                              onError={() => markPhotoFailed(photoUrl!)}
                             />
                           ) : (
                             <EndodonticMotif className="nupee-team__lead-motif" />
@@ -226,8 +285,20 @@ export function TeamSection({
 
             {hasDirectoryPanels ? (
               <div className="nupee-team__directory-stack">
-                {renderDirectoryPanel('faculty', content.faculty, facultyMembers)}
-                {renderDirectoryPanel('students', content.students, students)}
+                {renderDirectoryPanel(
+                  'faculty',
+                  content.faculty,
+                  facultyMembers,
+                  failedPhotoUrls,
+                  markPhotoFailed,
+                )}
+                {renderDirectoryPanel(
+                  'students',
+                  content.students,
+                  students,
+                  failedPhotoUrls,
+                  markPhotoFailed,
+                )}
               </div>
             ) : null}
           </div>

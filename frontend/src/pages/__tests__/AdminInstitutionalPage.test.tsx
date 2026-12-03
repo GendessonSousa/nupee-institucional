@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { INSTITUTIONAL_PRELIMINARY_CONTENT } from '../../data/institutionalContent';
+import { INSTITUTIONAL_TEST_FIXTURE } from '../../test/fixtures/institutionalFixture';
 import { resetApiClientState } from '../../services/apiClient';
 import { AdminInstitutionalPage } from '../AdminInstitutionalPage';
 
@@ -22,7 +22,7 @@ describe('AdminInstitutionalPage', () => {
       .mockResolvedValueOnce(
         new Response(
           JSON.stringify({
-            ...INSTITUTIONAL_PRELIMINARY_CONTENT,
+            ...INSTITUTIONAL_TEST_FIXTURE,
             updatedAt: '2026-12-02T15:30:00Z',
           }),
           { status: 200 },
@@ -40,7 +40,7 @@ describe('AdminInstitutionalPage', () => {
 
     await waitFor(() => {
       expect(screen.getByLabelText(/Sobretítulo de abertura/i)).toHaveValue(
-        INSTITUTIONAL_PRELIMINARY_CONTENT.heroEyebrow,
+        INSTITUTIONAL_TEST_FIXTURE.heroEyebrow,
       );
     });
     expect(fetchSpy).toHaveBeenCalledTimes(2);

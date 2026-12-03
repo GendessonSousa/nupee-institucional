@@ -4,9 +4,9 @@ import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { appRoutes } from './App';
 import { AuthProvider } from './contexts/AuthContext';
-import { INSTITUTIONAL_PRELIMINARY_CONTENT } from './data/institutionalContent';
 import { resetApiClientState } from './services/apiClient';
 import { toUpdateInstitutionalPayload } from './services/institutionalAdminService';
+import { INSTITUTIONAL_TEST_FIXTURE } from './test/fixtures/institutionalFixture';
 
 function renderAt(initialEntries: string | string[]) {
   const entries = Array.isArray(initialEntries) ? initialEntries : [initialEntries];
@@ -31,17 +31,28 @@ describe('App authentication and routing integration', () => {
     vi.restoreAllMocks();
   });
 
-  it('keeps public landing page accessible without authentication', () => {
-    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
-      new Response(JSON.stringify({ status: 401, message: 'Autenticação necessária.', fieldErrors: [] }), {
-        status: 401,
-      }),
-    );
+  it('keeps public landing page accessible without authentication', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      if (url === '/api/auth/me') {
+        return new Response(
+          JSON.stringify({ status: 401, message: 'Autenticação necessária.', fieldErrors: [] }),
+          { status: 401 },
+        );
+      }
+      if (url === '/api/public/institutional') {
+        return new Response(JSON.stringify(INSTITUTIONAL_TEST_FIXTURE), { status: 200 });
+      }
+      if (url === '/api/public/team') {
+        return new Response(JSON.stringify([]), { status: 200 });
+      }
+      return new Response(null, { status: 404 });
+    });
 
     renderAt('/');
 
     expect(
-      screen.getByRole('heading', { name: /Ciência, pesquisa e formação em Endodontia/i }),
+      await screen.findByRole('heading', { name: /Ciência, pesquisa e formação em Endodontia/i }),
     ).toBeInTheDocument();
   });
 
@@ -62,7 +73,7 @@ describe('App authentication and routing integration', () => {
       }
       if (url === '/api/admin/institutional') {
         return new Response(
-          JSON.stringify({ ...INSTITUTIONAL_PRELIMINARY_CONTENT, updatedAt: '2026-12-02T14:00:00Z' }),
+          JSON.stringify({ ...INSTITUTIONAL_TEST_FIXTURE, updatedAt: '2026-12-02T14:00:00Z' }),
           { status: 200 },
         );
       }
@@ -85,7 +96,7 @@ describe('App authentication and routing integration', () => {
     });
     expect(screen.getByText('Admin NUPEE')).toBeInTheDocument();
     expect(await screen.findByLabelText(/Sobretítulo de abertura/i)).toHaveValue(
-      INSTITUTIONAL_PRELIMINARY_CONTENT.heroEyebrow,
+      INSTITUTIONAL_TEST_FIXTURE.heroEyebrow,
     );
     expect(fetchSpy).toHaveBeenCalledWith('/api/auth/login', expect.objectContaining({ method: 'POST' }));
   });
@@ -134,7 +145,7 @@ describe('App authentication and routing integration', () => {
         );
       }
       if (url === '/api/admin/institutional') {
-        return new Response(JSON.stringify(INSTITUTIONAL_PRELIMINARY_CONTENT), { status: 200 });
+        return new Response(JSON.stringify(INSTITUTIONAL_TEST_FIXTURE), { status: 200 });
       }
       return new Response(null, { status: 404 });
     });
@@ -154,7 +165,7 @@ describe('App authentication and routing integration', () => {
         }),
       )
       .mockResolvedValueOnce(
-        new Response(JSON.stringify(INSTITUTIONAL_PRELIMINARY_CONTENT), { status: 200 }),
+        new Response(JSON.stringify(INSTITUTIONAL_TEST_FIXTURE), { status: 200 }),
       )
       .mockResolvedValueOnce(
         new Response(JSON.stringify({ status: 401, message: 'Autenticação necessária.', fieldErrors: [] }), {
@@ -181,7 +192,7 @@ describe('App authentication and routing integration', () => {
     expect(putBody.pillars).toBeUndefined();
     expect(putBody.updatedAt).toBeUndefined();
     expect(putBody.teachingDescription).toBe(
-      toUpdateInstitutionalPayload(INSTITUTIONAL_PRELIMINARY_CONTENT).teachingDescription,
+      toUpdateInstitutionalPayload(INSTITUTIONAL_TEST_FIXTURE).teachingDescription,
     );
   });
 
@@ -195,7 +206,7 @@ describe('App authentication and routing integration', () => {
         );
       }
       if (url === '/api/admin/institutional') {
-        return new Response(JSON.stringify(INSTITUTIONAL_PRELIMINARY_CONTENT), { status: 200 });
+        return new Response(JSON.stringify(INSTITUTIONAL_TEST_FIXTURE), { status: 200 });
       }
       if (url === '/api/auth/logout') {
         return new Response(null, { status: 204 });
@@ -248,7 +259,13 @@ describe('App authentication and routing integration', () => {
         );
       }
       if (url === '/api/admin/institutional') {
-        return new Response(JSON.stringify(INSTITUTIONAL_PRELIMINARY_CONTENT), { status: 200 });
+        return new Response(JSON.stringify(INSTITUTIONAL_TEST_FIXTURE), { status: 200 });
+      }
+      if (url === '/api/public/institutional') {
+        return new Response(JSON.stringify(INSTITUTIONAL_TEST_FIXTURE), { status: 200 });
+      }
+      if (url === '/api/public/team') {
+        return new Response(JSON.stringify([]), { status: 200 });
       }
       return new Response(null, { status: 404 });
     });
@@ -280,7 +297,13 @@ describe('App authentication and routing integration', () => {
         );
       }
       if (url === '/api/admin/institutional') {
-        return new Response(JSON.stringify(INSTITUTIONAL_PRELIMINARY_CONTENT), { status: 200 });
+        return new Response(JSON.stringify(INSTITUTIONAL_TEST_FIXTURE), { status: 200 });
+      }
+      if (url === '/api/public/institutional') {
+        return new Response(JSON.stringify(INSTITUTIONAL_TEST_FIXTURE), { status: 200 });
+      }
+      if (url === '/api/public/team') {
+        return new Response(JSON.stringify([]), { status: 200 });
       }
       return new Response(null, { status: 404 });
     });
@@ -333,7 +356,7 @@ describe('App authentication and routing integration', () => {
         return new Response(JSON.stringify([]), { status: 200 });
       }
       if (url === '/api/admin/institutional') {
-        return new Response(JSON.stringify(INSTITUTIONAL_PRELIMINARY_CONTENT), { status: 200 });
+        return new Response(JSON.stringify(INSTITUTIONAL_TEST_FIXTURE), { status: 200 });
       }
       return new Response(null, { status: 404 });
     });

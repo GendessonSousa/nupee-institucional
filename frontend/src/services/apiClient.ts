@@ -47,7 +47,7 @@ export function getCookie(name: string): string | null {
   return null;
 }
 
-function buildUrl(path: string): string {
+export function resolveApiUrl(path: string): string {
   if (/^https?:\/\//i.test(path)) {
     return path;
   }
@@ -63,7 +63,7 @@ export async function ensureCsrfToken(): Promise<string> {
 
   if (!pendingCsrfPromise) {
     pendingCsrfPromise = (async () => {
-      const response = await fetch(buildUrl('/api/auth/csrf'), {
+      const response = await fetch(resolveApiUrl('/api/auth/csrf'), {
         method: 'GET',
         credentials: 'include',
         headers: {
@@ -165,7 +165,7 @@ export async function apiRequest<T>(path: string, options: ApiRequestOptions = {
     body = JSON.stringify(options.body);
   }
 
-  const response = await fetch(buildUrl(path), {
+  const response = await fetch(resolveApiUrl(path), {
     method,
     credentials: 'include',
     headers,

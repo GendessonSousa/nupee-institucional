@@ -4,8 +4,8 @@ import { SITE_NAV_ITEMS } from './Header';
 import './layout.css';
 
 interface FooterProps {
-  summary: string;
-  contact: InstitutionalContact;
+  summary?: string | null;
+  contact?: InstitutionalContact | null;
 }
 
 export function Footer({ summary, contact }: FooterProps) {
@@ -18,7 +18,7 @@ export function Footer({ summary, contact }: FooterProps) {
             <p className="nupee-footer__statement">
               Ciência, pesquisa e formação em Endodontia.
             </p>
-            <p className="nupee-footer__note">{summary}</p>
+            {summary ? <p className="nupee-footer__note">{summary}</p> : null}
             <p className="nupee-footer__status">
               Conteúdo institucional preliminar • Em validação (Issue #4)
             </p>
@@ -45,25 +45,31 @@ export function Footer({ summary, contact }: FooterProps) {
 
             <div>
               <h2 className="nupee-footer__heading">Canais Oficiais</h2>
-              <ul className="nupee-footer__channels">
-                <li>
-                  <span className="nupee-footer__channel-label">E-mail</span>
-                  <a className="nupee-footer__link" href={`mailto:${contact.email}`}>
-                    {contact.email}
-                  </a>
-                </li>
-                <li>
-                  <span className="nupee-footer__channel-label">Instagram</span>
-                  <a
-                    className="nupee-footer__link"
-                    href={contact.instagramUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    {contact.instagramHandle}
-                  </a>
-                </li>
-              </ul>
+              {contact ? (
+                <ul className="nupee-footer__channels">
+                  <li>
+                    <span className="nupee-footer__channel-label">E-mail</span>
+                    <a className="nupee-footer__link" href={`mailto:${contact.email}`}>
+                      {contact.email}
+                    </a>
+                  </li>
+                  <li>
+                    <span className="nupee-footer__channel-label">Instagram</span>
+                    <a
+                      className="nupee-footer__link"
+                      href={contact.instagramUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {contact.instagramHandle}
+                    </a>
+                  </li>
+                </ul>
+              ) : (
+                <p className="nupee-footer__note">
+                  Canais institucionais disponíveis assim que o conteúdo oficial for carregado.
+                </p>
+              )}
             </div>
           </div>
         </div>

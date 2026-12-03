@@ -1,11 +1,9 @@
-import type { InstitutionalInfo } from '../types/institutional';
+import type { InstitutionalInfo } from '../../types/institutional';
 
 /**
- * Referências preliminares extraídas do site atual do NUPEE (Google Sites).
- * Todo o conteúdo abaixo está pendente de validação formal com a coordenação (Issue #4)
- * e não deve ser tratado como definitivo até aprovação.
+ * Fixture de referência utilizada exclusivamente nos testes automatizados do frontend.
  */
-export const INSTITUTIONAL_PRELIMINARY_CONTENT: InstitutionalInfo = {
+export const INSTITUTIONAL_TEST_FIXTURE: InstitutionalInfo = {
   heroEyebrow: 'NUPEE • Pesquisa em Endodontia',
   heroDescription:
     'Seja bem-vindo(a) à página do Núcleo de Pesquisa e Estudos em Endodontia (NUPEE). Um espaço dedicado à produção científica, à inovação e à formação de pesquisadores, promovendo o desenvolvimento do conhecimento e a excelência acadêmica na Endodontia. Aqui, ensino, pesquisa e extensão se conectam para transformar ideias em descobertas e contribuir para o avanço da ciência odontológica.',

@@ -6,8 +6,8 @@ import './layout.css';
 
 interface SiteLayoutProps {
   children: ReactNode;
-  footerSummary: string;
-  contact: InstitutionalContact;
+  footerSummary?: string | null;
+  contact?: InstitutionalContact | null;
 }
 
 export function SiteLayout({ children, footerSummary, contact }: SiteLayoutProps) {

@@ -1,14 +1,14 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { INSTITUTIONAL_PRELIMINARY_CONTENT } from '../../../data/institutionalContent';
+import { INSTITUTIONAL_TEST_FIXTURE } from '../../../test/fixtures/institutionalFixture';
 import type { InstitutionalInfo } from '../../../types/institutional';
 import { ApiError } from '../../../types/api';
 import { InstitutionalForm } from '../InstitutionalForm';
 
 function cloneInstitutional(): InstitutionalInfo {
   return structuredClone({
-    ...INSTITUTIONAL_PRELIMINARY_CONTENT,
+    ...INSTITUTIONAL_TEST_FIXTURE,
     updatedAt: '2026-12-02T12:00:00Z',
   });
 }

@@ -48,7 +48,7 @@ export function AboutSection({ aboutSummary, partner }: AboutSectionProps) {
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                Acessar portal institucional da FACPP
+                {`Acessar site institucional de ${partner.name}`}
               </a>
             </div>
 
