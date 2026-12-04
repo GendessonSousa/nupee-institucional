@@ -133,7 +133,7 @@ public class TeamService {
 
 	@Transactional
 	public TeamMemberResponse uploadPhoto(Long id, MultipartFile file) {
-		TeamMember member = findMember(id);
+		TeamMember member = findMemberForUpdate(id);
 		if (file == null || file.isEmpty()) {
 			throw new BusinessValidationException("Arquivo de imagem vazio ou não enviado.");
 		}
@@ -175,7 +175,7 @@ public class TeamService {
 
 	@Transactional
 	public TeamMemberResponse deletePhoto(Long id) {
-		TeamMember member = findMember(id);
+		TeamMember member = findMemberForUpdate(id);
 		String oldFilename = member.getPhotoFilename();
 		if (oldFilename == null || oldFilename.isBlank()) {
 			member.setPhotoFilename(null);
@@ -216,6 +216,11 @@ public class TeamService {
 
 	private TeamMember findMember(Long id) {
 		return repository.findById(id)
+				.orElseThrow(() -> new ResourceNotFoundException("Integrante não encontrado"));
+	}
+
+	private TeamMember findMemberForUpdate(Long id) {
+		return repository.findByIdForUpdate(id)
 				.orElseThrow(() -> new ResourceNotFoundException("Integrante não encontrado"));
 	}
 

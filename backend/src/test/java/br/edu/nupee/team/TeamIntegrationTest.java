@@ -20,6 +20,7 @@ import com.jayway.jsonpath.JsonPath;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -332,6 +333,219 @@ class TeamIntegrationTest {
 		assertThat(repository.findById(memberC.getId()).orElseThrow().getDisplayOrder()).isEqualTo(0);
 		assertThat(repository.findById(memberB.getId()).orElseThrow().getDisplayOrder()).isEqualTo(2);
 		assertThat(repository.findById(memberA.getId()).orElseThrow().getDisplayOrder()).isEqualTo(5);
+	}
+
+	@Test
+	void patchReorderShouldUpdateMixedTeamCompletelyWhilePreservingAttributesAndPublicVisibility()
+			throws Exception {
+		Map<String, Object> institutionalBefore =
+				jdbcTemplate.queryForMap("SELECT * FROM institutional_info WHERE id = 1");
+
+		TeamMember coordinator = new TeamMember("Profa. Coordenadora", TeamMemberCategory.FACULTY, true, true, 2);
+		coordinator.setRole("Coordenação Geral");
+		coordinator.setBio("Pesquisa em Endodontia");
+		coordinator.setLattesUrl("https://lattes.cnpq.br/100");
+		coordinator.setPhotoFilename("coord.jpg");
+
+		TeamMember facultyOne = new TeamMember("Prof. Carlos", TeamMemberCategory.FACULTY, false, true, 2);
+		facultyOne.setRole("Docente Pesquisador");
+		TeamMember facultyTwo = new TeamMember("Profa. Beatriz", TeamMemberCategory.FACULTY, false, true, 2);
+		TeamMember studentOne = new TeamMember("Lucas Alves", TeamMemberCategory.STUDENT, false, true, 0);
+		studentOne.setBio("Iniciação Científica");
+		TeamMember studentTwo = new TeamMember("Ana Paula", TeamMemberCategory.STUDENT, false, true, 2);
+		TeamMember inactiveMember = new TeamMember("Egresso Inativo", TeamMemberCategory.STUDENT, false, false, 1);
+		inactiveMember.setRole("Ex-membro");
+
+		List<TeamMember> saved = repository.saveAllAndFlush(
+				List.of(coordinator, facultyOne, facultyTwo, studentOne, studentTwo, inactiveMember));
+		TeamMember savedCoord = saved.get(0);
+		TeamMember savedFacOne = saved.get(1);
+		TeamMember savedFacTwo = saved.get(2);
+		TeamMember savedStuOne = saved.get(3);
+		TeamMember savedStuTwo = saved.get(4);
+		TeamMember savedInactive = saved.get(5);
+
+		Instant fixedTimestamp = Instant.parse("2025-02-15T10:30:00Z");
+		jdbcTemplate.update(
+				"UPDATE team_members SET created_at = ? WHERE id = ?",
+				Timestamp.from(fixedTimestamp),
+				savedCoord.getId());
+
+		// Reordenação completa com posições sequenciais 0..5, invertendo ordens iniciais repetidas
+		// e atribuindo 5 ao coordenador para validar precedência de coordenação.
+		String fullReorderBody = """
+				{
+				  "items": [
+				    { "id": %d, "displayOrder": 0 },
+				    { "id": %d, "displayOrder": 1 },
+				    { "id": %d, "displayOrder": 2 },
+				    { "id": %d, "displayOrder": 3 },
+				    { "id": %d, "displayOrder": 4 },
+				    { "id": %d, "displayOrder": 5 }
+				  ]
+				}
+				""".formatted(
+				savedStuTwo.getId(),
+				savedFacTwo.getId(),
+				savedInactive.getId(),
+				savedStuOne.getId(),
+				savedFacOne.getId(),
+				savedCoord.getId());
+
+		mockMvc.perform(patch("/api/admin/team/reorder")
+						.with(authenticatedAdmin())
+						.with(csrf())
+						.contentType(MediaType.APPLICATION_JSON)
+						.content(fullReorderBody))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.length()").value(6))
+				.andExpect(jsonPath("$[0].id").value(String.valueOf(savedCoord.getId())))
+				.andExpect(jsonPath("$[0].displayOrder").value(5))
+				.andExpect(jsonPath("$[1].id").value(String.valueOf(savedStuTwo.getId())))
+				.andExpect(jsonPath("$[1].displayOrder").value(0))
+				.andExpect(jsonPath("$[2].id").value(String.valueOf(savedFacTwo.getId())))
+				.andExpect(jsonPath("$[2].displayOrder").value(1))
+				.andExpect(jsonPath("$[3].id").value(String.valueOf(savedInactive.getId())))
+				.andExpect(jsonPath("$[3].displayOrder").value(2))
+				.andExpect(jsonPath("$[4].id").value(String.valueOf(savedStuOne.getId())))
+				.andExpect(jsonPath("$[4].displayOrder").value(3))
+				.andExpect(jsonPath("$[5].id").value(String.valueOf(savedFacOne.getId())))
+				.andExpect(jsonPath("$[5].displayOrder").value(4));
+
+		mockMvc.perform(get("/api/admin/team")
+						.with(authenticatedAdmin()))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.length()").value(6))
+				.andExpect(jsonPath("$[0].id").value(String.valueOf(savedCoord.getId())))
+				.andExpect(jsonPath("$[1].id").value(String.valueOf(savedStuTwo.getId())))
+				.andExpect(jsonPath("$[2].id").value(String.valueOf(savedFacTwo.getId())))
+				.andExpect(jsonPath("$[3].id").value(String.valueOf(savedInactive.getId())))
+				.andExpect(jsonPath("$[3].active").value(false))
+				.andExpect(jsonPath("$[4].id").value(String.valueOf(savedStuOne.getId())))
+				.andExpect(jsonPath("$[5].id").value(String.valueOf(savedFacOne.getId())));
+
+		mockMvc.perform(get("/api/public/team"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.length()").value(5))
+				.andExpect(jsonPath("$[0].id").value(String.valueOf(savedCoord.getId())))
+				.andExpect(jsonPath("$[0].photoUrl").value("/api/public/media/team/coord.jpg"))
+				.andExpect(jsonPath("$[1].id").value(String.valueOf(savedStuTwo.getId())))
+				.andExpect(jsonPath("$[2].id").value(String.valueOf(savedFacTwo.getId())))
+				.andExpect(jsonPath("$[3].id").value(String.valueOf(savedStuOne.getId())))
+				.andExpect(jsonPath("$[4].id").value(String.valueOf(savedFacOne.getId())));
+
+		TeamMember persistedCoord = repository.findById(savedCoord.getId()).orElseThrow();
+		assertThat(persistedCoord.getDisplayOrder()).isEqualTo(5);
+		assertThat(persistedCoord.getCategory()).isEqualTo(TeamMemberCategory.FACULTY);
+		assertThat(persistedCoord.isCoordinator()).isTrue();
+		assertThat(persistedCoord.isActive()).isTrue();
+		assertThat(persistedCoord.getRole()).isEqualTo("Coordenação Geral");
+		assertThat(persistedCoord.getBio()).isEqualTo("Pesquisa em Endodontia");
+		assertThat(persistedCoord.getLattesUrl()).isEqualTo("https://lattes.cnpq.br/100");
+		assertThat(persistedCoord.getPhotoFilename()).isEqualTo("coord.jpg");
+		assertThat(persistedCoord.getCreatedAt()).isEqualTo(fixedTimestamp);
+
+		TeamMember persistedInactive = repository.findById(savedInactive.getId()).orElseThrow();
+		assertThat(persistedInactive.getDisplayOrder()).isEqualTo(2);
+		assertThat(persistedInactive.isActive()).isFalse();
+		assertThat(persistedInactive.getRole()).isEqualTo("Ex-membro");
+
+		Map<String, Object> institutionalAfter =
+				jdbcTemplate.queryForMap("SELECT * FROM institutional_info WHERE id = 1");
+		assertThat(institutionalAfter).isEqualTo(institutionalBefore);
+	}
+
+	@Test
+	void patchReorderShouldRejectInvalidPayloadsRollbackOnDuplicatesAndSupportSingleMember()
+			throws Exception {
+		TeamMember single = repository.saveAndFlush(
+				new TeamMember("Integrante Único", TeamMemberCategory.FACULTY, false, true, 4));
+		single.setRole("Docente");
+		repository.saveAndFlush(single);
+
+		// Integrante único: reordenação válida começando em 0
+		mockMvc.perform(patch("/api/admin/team/reorder")
+						.with(authenticatedAdmin())
+						.with(csrf())
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{ "items": [ { "id": %d, "displayOrder": 0 } ] }
+								""".formatted(single.getId())))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.length()").value(1))
+				.andExpect(jsonPath("$[0].id").value(String.valueOf(single.getId())))
+				.andExpect(jsonPath("$[0].displayOrder").value(0))
+				.andExpect(jsonPath("$[0].role").value("Docente"));
+
+		// Lista vazia -> 400
+		mockMvc.perform(patch("/api/admin/team/reorder")
+						.with(authenticatedAdmin())
+						.with(csrf())
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"items\": []}"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.status").value(400))
+				.andExpect(jsonPath("$.fieldErrors[0].field").value("items"));
+
+		// displayOrder negativo -> 400
+		mockMvc.perform(patch("/api/admin/team/reorder")
+						.with(authenticatedAdmin())
+						.with(csrf())
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{ "items": [ { "id": %d, "displayOrder": -1 } ] }
+								""".formatted(single.getId())))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.status").value(400))
+				.andExpect(jsonPath("$.fieldErrors[0].field").value("items[0].displayOrder"));
+
+		// ID nulo e displayOrder nulo -> 400
+		for (String invalidItemBody : List.of(
+				"{ \"items\": [ { \"id\": null, \"displayOrder\": 1 } ] }",
+				"{ \"items\": [ { \"id\": %d, \"displayOrder\": null } ] }".formatted(single.getId()))) {
+			mockMvc.perform(patch("/api/admin/team/reorder")
+							.with(authenticatedAdmin())
+							.with(csrf())
+							.contentType(MediaType.APPLICATION_JSON)
+							.content(invalidItemBody))
+					.andExpect(status().isBadRequest())
+					.andExpect(jsonPath("$.status").value(400));
+		}
+
+		// Subconjunto parcial de 1 integrante em lista com múltiplos integrantes + rollback em duplicidade
+		TeamMember second = repository.saveAndFlush(
+				new TeamMember("Segundo Integrante", TeamMemberCategory.STUDENT, false, true, 7));
+
+		mockMvc.perform(patch("/api/admin/team/reorder")
+						.with(authenticatedAdmin())
+						.with(csrf())
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{ "items": [ { "id": %d, "displayOrder": 2 } ] }
+								""".formatted(second.getId())))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$[0].id").value(String.valueOf(single.getId())))
+				.andExpect(jsonPath("$[0].displayOrder").value(0))
+				.andExpect(jsonPath("$[1].id").value(String.valueOf(second.getId())))
+				.andExpect(jsonPath("$[1].displayOrder").value(2));
+
+		mockMvc.perform(patch("/api/admin/team/reorder")
+						.with(authenticatedAdmin())
+						.with(csrf())
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{
+								  "items": [
+								    { "id": %d, "displayOrder": 9 },
+								    { "id": %d, "displayOrder": 10 }
+								  ]
+								}
+								""".formatted(single.getId(), single.getId())))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.status").value(400));
+
+		assertThat(repository.findById(single.getId()).orElseThrow().getDisplayOrder()).isEqualTo(0);
+		assertThat(repository.findById(second.getId()).orElseThrow().getDisplayOrder()).isEqualTo(2);
 	}
 
 	@Test

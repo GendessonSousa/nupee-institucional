@@ -218,7 +218,7 @@ class TeamServiceTest {
 
 	@Test
 	void uploadPhotoShouldRejectMissingMemberAndDeleteOldPhotoOnlyAfterCommit() {
-		when(repository.findById(99L)).thenReturn(Optional.empty());
+		when(repository.findByIdForUpdate(99L)).thenReturn(Optional.empty());
 		MockMultipartFile file = new MockMultipartFile("file", "foto.jpg", "image/jpeg", new byte[] { 1, 2, 3 });
 
 		assertThatThrownBy(() -> service.uploadPhoto(99L, file))
@@ -227,7 +227,7 @@ class TeamServiceTest {
 
 		TeamMember member = buildMember(4L, "Docente", TeamMemberCategory.FACULTY, false, true, 1);
 		member.setPhotoFilename("old.jpg");
-		when(repository.findById(4L)).thenReturn(Optional.of(member));
+		when(repository.findByIdForUpdate(4L)).thenReturn(Optional.of(member));
 		when(photoStorageService.storeTeamPhoto(any())).thenReturn("new.jpg");
 		when(repository.saveAndFlush(member)).thenReturn(member);
 
@@ -251,7 +251,7 @@ class TeamServiceTest {
 	void uploadPhotoShouldCompensateNewFileWhenTransactionRollsBack() {
 		TeamMember member = buildMember(8L, "Docente", TeamMemberCategory.FACULTY, false, true, 1);
 		member.setPhotoFilename("old.jpg");
-		when(repository.findById(8L)).thenReturn(Optional.of(member));
+		when(repository.findByIdForUpdate(8L)).thenReturn(Optional.of(member));
 		when(photoStorageService.storeTeamPhoto(any())).thenReturn("new.jpg");
 		when(repository.saveAndFlush(member)).thenReturn(member);
 
@@ -274,7 +274,7 @@ class TeamServiceTest {
 	void deletePhotoShouldClearDatabaseReferenceBeforeDeletingFileAfterCommit() {
 		TeamMember member = buildMember(12L, "Discente", TeamMemberCategory.STUDENT, false, true, 1);
 		member.setPhotoFilename("existing.jpg");
-		when(repository.findById(12L)).thenReturn(Optional.of(member));
+		when(repository.findByIdForUpdate(12L)).thenReturn(Optional.of(member));
 		when(repository.saveAndFlush(member)).thenReturn(member);
 
 		TransactionSynchronizationManager.initSynchronization();
