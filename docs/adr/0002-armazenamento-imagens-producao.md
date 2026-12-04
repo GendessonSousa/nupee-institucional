@@ -1,7 +1,7 @@
 # ADR-0002 — Estratégia de armazenamento de imagens em produção via `PhotoStorageService`
 
-- **Status:** Aceito — decisão condicional à infraestrutura de produção a ser definida na Issue #22
-- **Data:** 2026-12-02
+- **Status:** Aceito e implementado (Cloudflare R2 definido para produção na Issue #22 devido ao filesystem efêmero do Render Free)
+- **Data:** 2026-12-02 (atualizado na Issue #22)
 - **Issue relacionada:** #14 (base para #22 e #24; consome abstração entregue na #13)
 
 ---
@@ -84,11 +84,13 @@ Adotar uma **decisão condicional** guiada pela infraestrutura que vier a ser es
 
 ## Premissas e pontos pendentes
 
-### Já decidido
-- `PhotoStorageService` permanece como interface única de armazenamento; o contrato da API e `photoUrl` são preservados; volume persistente usa `LocalPhotoStorageService` com rotina de backup; ambiente sem volume persistente requer adaptador S3-compatível (como Cloudflare R2 ou equivalente).
+### Já decidido (consolidado na Issue #22)
+- `PhotoStorageService` permanece como interface única de armazenamento; o contrato da API e `photoUrl` (`/api/public/media/team/{filename}`) são preservados sem expor o bucket diretamente ao público.
+- **Implementação de produção definida (Cenário 2 — filesystem efêmero no Render Free):** adotado o **Cloudflare R2** via **`R2PhotoStorageService`** (selecionado por `NUPEE_STORAGE_PROVIDER=r2`), utilizando AWS SDK for Java v2 (`s3` + `url-connection-client`), região `auto`, `pathStyleAccessEnabled=true`, `chunkedEncodingEnabled=false`, checksums `WHEN_REQUIRED`, prefixo `team/` e validação UUIDv4 `.jpg`.
+- **Desenvolvimento e testes:** **`LocalPhotoStorageService`** permanece ativo por padrão (`NUPEE_STORAGE_PROVIDER=local`) sem exigir credenciais ou variáveis `R2_*`.
+- **Consistência PostgreSQL ↔ R2:** mantida serialização por integrante via lock pessimista (`PESSIMISTIC_WRITE`) e callbacks transacionais explícitos (`STATUS_COMMITTED` remove a foto antiga, `STATUS_ROLLED_BACK` remove a foto nova e `STATUS_UNKNOWN` evita limpeza registrando `warn`).
 - Nenhuma premissa comercial (como limites de *free tier* ou valores de cobrança de provedores) é assumida como garantia arquitetural permanente.
 
-### Pendente da definição de infraestrutura (Issues #22 e #24)
-- **Escolha do ambiente de publicação (Issue #22):** definir se o backend executará com volume persistente garantido ou em container efêmero.
-- **Seleção de provedor e credenciais (somente se aplicável na Issue #22):** caso se confirme ambiente sem disco persistente, definir o serviço S3-compatível, região/endpoint, bucket e variáveis de ambiente correspondentes.
-- **Procedimento de backup e restauração (Issue #24):** formalizar a rotina periódica de backup do diretório de fotos quando o armazenamento persistente em volume estiver ativo.
+### Pendente (homologação e Issue #24)
+- **Homologação com bucket real (pós-deploy):** validar upload, leitura e exclusão ponta a ponta contra credenciais reais do Cloudflare R2 no Render.
+- **Reconciliação / backup operacional (Issue #24):** definir rotina eventual de limpeza de objetos órfãos no bucket caso ocorram falhas pós-commit ou `STATUS_UNKNOWN`, além do backup do PostgreSQL no Neon.

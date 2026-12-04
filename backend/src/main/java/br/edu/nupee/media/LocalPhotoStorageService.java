@@ -10,6 +10,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.UUID;
 import java.util.regex.Pattern;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
@@ -19,6 +20,7 @@ import org.springframework.stereotype.Service;
  * Armazena exclusivamente arquivos UUID com extensão canônica .jpg.
  */
 @Service
+@ConditionalOnProperty(prefix = "nupee.storage.photos", name = "provider", havingValue = "local", matchIfMissing = true)
 public class LocalPhotoStorageService implements PhotoStorageService {
 
 	private static final Pattern SAFE_UUID_JPEG_PATTERN = Pattern.compile(
@@ -30,6 +32,10 @@ public class LocalPhotoStorageService implements PhotoStorageService {
 	public LocalPhotoStorageService(
 			PhotoStorageProperties properties,
 			ImageProcessingService imageProcessingService) {
+		if (properties.teamDir() == null || properties.teamDir().isBlank()) {
+			throw new IllegalStateException(
+					"NUPEE_STORAGE_TEAM_DIR é obrigatório quando o provider de armazenamento é 'local'.");
+		}
 		this.configuredTeamDir = Path.of(properties.teamDir()).toAbsolutePath().normalize();
 		this.imageProcessingService = imageProcessingService;
 	}

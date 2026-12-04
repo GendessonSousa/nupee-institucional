@@ -1,7 +1,7 @@
 # ADR-0001 — Autenticação administrativa por sessão stateful do Spring Security com proteção CSRF
 
-- **Status:** Aceito (orienta a implementação da Issue #15; parâmetros de cookie/CORS sujeitos à topologia definida na Issue #22)
-- **Data:** 2026-12-02
+- **Status:** Aceito e consolidado (topologia de produção definida na Issue #22 com proxy *same-origin* no Cloudflare Pages Functions)
+- **Data:** 2026-12-02 (atualizado na Issue #22)
 - **Issue relacionada:** #14 (base para #15, #16, #19 e #22)
 
 ---
@@ -98,9 +98,10 @@ Adotar **sessão stateful com Spring Security** para a autenticação administra
 
 ## Premissas e pontos pendentes
 
-### Já decidido (diretriz imediata para a Issue #15)
-- Autenticação via sessão stateful do Spring Security com cookie `HttpOnly`, `BCryptPasswordEncoder`, CSRF habilitado para a SPA, logout invalidando a sessão no servidor, verificação de `AdminUser.active` nas requisições autenticadas como estratégia preferencial do MVP, sessão em memória para o MVP e CORS restrito às origens autorizadas.
+### Já decidido (diretriz para #15 e consolidado na Issue #22)
+- Autenticação via sessão stateful do Spring Security com cookie `HttpOnly`, `BCryptPasswordEncoder`, CSRF habilitado para a SPA, logout invalidando a sessão no servidor, verificação de `AdminUser.active` nas requisições autenticadas como estratégia do MVP, sessão em memória para o MVP e CORS restrito às origens autorizadas.
+- **Topologia final de produção (Issue #22):** frontend publicado no **Cloudflare Pages** com proxy reverso em **`frontend/functions/api/[[path]].ts`** (`/api` e `/api/*` via `_routes.json`) encaminhando para o backend Docker no **Render Free**. Como navegador, frontend e `/api` permanecem na **mesma origem** (`*.pages.dev`), a solução preserva `JSESSIONID` (`HttpOnly=true`, `Secure=true`, `SameSite=Lax`) e `XSRF-TOKEN` (`HttpOnly=false`, `Secure=true`, `SameSite=Lax`, repassados individualmente via `Headers.getSetCookie()` + `append()`), sem exigir domínio próprio nem cookies *third-party*.
+- **Configuração complementar aplicada no backend:** `server.forward-headers-strategy: native` em `application.yml` e `CORS_ALLOWED_ORIGINS` apontando para a origem HTTPS exata do Cloudflare Pages para validar o `Origin` encaminhado pelo proxy.
 
-### Pendente da definição de infraestrutura (Issue #22)
-- **Topologia final de origens:** confirmar se frontend e `/api` ficarão sob a **mesma origem** (recomendado para o MVP via proxy reverso/gateway), em **subdomínios do mesmo site** (mantendo `SameSite=Lax`) ou em **domínios distintos** (exigindo avaliação de `SameSite=None; Secure` + HTTPS e `CORS_ALLOWED_ORIGINS`).
-- **Configuração externa final de cookies e CORS:** definir por ambiente os valores de origem permitida e flags finais de cookie (`Secure` e `SameSite`) coerentes com a hospedagem escolhida.
+### Pendente apenas de homologação operacional
+- Validar em ambiente publicado real (Cloudflare Pages + Render) o repasse de múltiplos `Set-Cookie` pelo edge, a política exata de `CORS_ALLOWED_ORIGINS` e o comportamento esperado de expiração das sessões em memória após hibernação do plano gratuito do Render.

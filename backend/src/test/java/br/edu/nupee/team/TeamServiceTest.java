@@ -25,12 +25,14 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
-@ExtendWith(MockitoExtension.class)
+@ExtendWith({ MockitoExtension.class, OutputCaptureExtension.class })
 class TeamServiceTest {
 
 	@Mock
@@ -265,6 +267,34 @@ class TeamServiceTest {
 			}
 			verify(photoStorageService).deleteTeamPhoto("new.jpg");
 			verify(photoStorageService, never()).deleteTeamPhoto("old.jpg");
+		} finally {
+			TransactionSynchronizationManager.clearSynchronization();
+		}
+	}
+
+	@Test
+	void uploadPhotoShouldSkipCleanupAndLogWarningWhenTransactionStatusIsUnknown(CapturedOutput output) {
+		TeamMember member = buildMember(9L, "Docente", TeamMemberCategory.FACULTY, false, true, 1);
+		member.setPhotoFilename("old.jpg");
+		when(repository.findByIdForUpdate(9L)).thenReturn(Optional.of(member));
+		when(photoStorageService.storeTeamPhoto(any())).thenReturn("new.jpg");
+		when(repository.saveAndFlush(member)).thenReturn(member);
+
+		MockMultipartFile file = new MockMultipartFile("file", "foto.jpg", "image/jpeg", new byte[] { 1, 2, 3 });
+
+		TransactionSynchronizationManager.initSynchronization();
+		try {
+			service.uploadPhoto(9L, file);
+			for (TransactionSynchronization sync : TransactionSynchronizationManager.getSynchronizations()) {
+				sync.afterCompletion(TransactionSynchronization.STATUS_UNKNOWN);
+			}
+			verify(photoStorageService, never()).deleteTeamPhoto("new.jpg");
+			verify(photoStorageService, never()).deleteTeamPhoto("old.jpg");
+			verify(photoStorageService, never()).deleteTeamPhoto(any());
+			assertThat(output.getAll())
+					.contains("Status transacional desconhecido")
+					.contains("old.jpg")
+					.contains("new.jpg");
 		} finally {
 			TransactionSynchronizationManager.clearSynchronization();
 		}

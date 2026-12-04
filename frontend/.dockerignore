@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.git/
+.gitignore
+.env
+.env.*
+coverage/
+*.log
+*.local
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

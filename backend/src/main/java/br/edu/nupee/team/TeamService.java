@@ -150,8 +150,16 @@ public class TeamService {
 						if (oldFilename != null && !oldFilename.isBlank() && !oldFilename.equals(newFilename)) {
 							deletePhotoQuietly(oldFilename);
 						}
-					} else {
+					} else if (status == STATUS_ROLLED_BACK) {
 						deletePhotoQuietly(newFilename);
+					} else {
+						log.warn(
+								"Status transacional desconhecido ({}) ao concluir upload de foto do integrante {}; "
+										+ "limpeza de {} e {} deliberadamente evitada para evitar referência inválida no banco.",
+								status,
+								id,
+								oldFilename,
+								newFilename);
 					}
 				}
 			});

@@ -5,6 +5,13 @@ spring:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:${POSTGRES_PORT:5432}/${POSTGRES_DB:nupee_dev}}
     username: ${SPRING_DATASOURCE_USERNAME:${POSTGRES_USER:nupee_dev}}
     password: ${SPRING_DATASOURCE_PASSWORD:${POSTGRES_PASSWORD:}}
+    hikari:
+      minimum-idle: ${DB_POOL_MIN_IDLE:0}
+      maximum-pool-size: ${DB_POOL_MAX_SIZE:5}
+      idle-timeout: ${DB_POOL_IDLE_TIMEOUT_MS:120000}
+      max-lifetime: ${DB_POOL_MAX_LIFETIME_MS:240000}
+      connection-timeout: ${DB_POOL_CONNECTION_TIMEOUT_MS:15000}
+      keepalive-time: 0
   jpa:
     hibernate:
       ddl-auto: validate
@@ -18,7 +25,8 @@ spring:
       max-request-size: ${nupee.storage.photos.max-file-size-bytes}
 
 server:
-  port: ${SERVER_PORT:8080}
+  port: ${PORT:${SERVER_PORT:8080}}
+  forward-headers-strategy: native
   servlet:
     session:
       timeout: ${SESSION_TIMEOUT:30m}
@@ -37,6 +45,7 @@ nupee:
     admin-initial-name: ${ADMIN_INITIAL_NAME:Administrador NUPEE}
   storage:
     photos:
+      provider: ${NUPEE_STORAGE_PROVIDER:local}
       team-dir: ${NUPEE_STORAGE_TEAM_DIR:../uploads/team}
       max-file-size-bytes: ${NUPEE_STORAGE_MAX_FILE_SIZE_BYTES:5242880}
       max-source-width: 6000
@@ -44,3 +53,10 @@ nupee:
       max-source-pixels: 25000000
       max-output-dimension: 512
       jpeg-quality: 0.85
+      r2:
+        endpoint: ${R2_ENDPOINT:}
+        bucket: ${R2_BUCKET:}
+        access-key-id: ${R2_ACCESS_KEY_ID:}
+        secret-access-key: ${R2_SECRET_ACCESS_KEY:}
+        key-prefix: ${R2_KEY_PREFIX:team/}
+        region: ${R2_REGION:auto}
