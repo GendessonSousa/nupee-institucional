@@ -35,7 +35,15 @@
     background-color var(--transition-fast),
     border-color var(--transition-fast),
     color var(--transition-fast);
-  white-space: nowrap;
+  white-space: normal;
+  text-align: center;
+  max-width: 100%;
+}
+
+@media (min-width: 48rem) {
+  .nupee-btn {
+    white-space: nowrap;
+  }
 }
 
 .nupee-btn:disabled {

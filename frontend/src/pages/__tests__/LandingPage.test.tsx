@@ -88,25 +88,40 @@ describe('LandingPage public API integration', () => {
     expect(calledUrls).toContain('/api/public/institutional');
     expect(calledUrls).toContain('/api/public/team');
 
-    // Quote nula omitida, link de parceria usa partner.name dinamicamente e avisos de validação preservados
+    // Quote nula omitida, link de parceria usa partner.name dinamicamente com aviso de nova aba e avisos de validação preservados
     expect(screen.queryByText(/Citação preliminar/i)).not.toBeInTheDocument();
     expect(
-      screen.getByRole('link', { name: 'Acessar site institucional de Instituto Odontológico Parceiro' }),
+      screen.getByRole('link', {
+        name: 'Acessar site institucional de Instituto Odontológico Parceiro (abre em nova aba)',
+      }),
     ).toHaveAttribute('href', 'https://parceiro.edu.br');
     expect(screen.getByText('Textos e marca provisórios • Em validação (Issue #4)')).toBeInTheDocument();
     expect(
       screen.getByText('Conteúdo institucional preliminar • Em validação (Issue #4)'),
     ).toBeInTheDocument();
 
-    // Contatos dinâmicos e equipe com foto coletiva + individuais
+    // Contatos dinâmicos (com indicação de nova aba) e equipe com foto coletiva + individuais + Lattes acessíveis
     expect(screen.getByRole('link', { name: 'oficial@nupee.edu.br' })).toHaveAttribute(
       'href',
       'mailto:oficial@nupee.edu.br',
     );
+    expect(
+      screen.getByRole('link', { name: '@nupee_oficial (Instagram, abre em nova aba)' }),
+    ).toHaveAttribute('href', 'https://instagram.com/nupee_oficial');
     expect(screen.getByAltText('Fotografia coletiva da equipe do NUPEE reunida em ambiente clínico')).toBeInTheDocument();
     expect(await screen.findByText('Profa. Dra. Patrícia Almeida')).toBeInTheDocument();
     expect(screen.getByText('Prof. Ricardo Souza')).toBeInTheDocument();
     expect(screen.getByText('Mariana Costa')).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', {
+        name: 'Currículo Lattes de Profa. Dra. Patrícia Almeida (abre em nova aba)',
+      }),
+    ).toHaveAttribute('href', 'https://lattes.cnpq.br/111');
+    expect(
+      screen.getByRole('link', {
+        name: 'Currículo Lattes de Mariana Costa (abre em nova aba)',
+      }),
+    ).toHaveAttribute('href', 'https://lattes.cnpq.br/333');
     expect(screen.getByAltText('Retrato de Profa. Dra. Patrícia Almeida')).toHaveAttribute(
       'src',
       '/api/public/media/team/patricia.jpg',

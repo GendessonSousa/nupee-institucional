@@ -48,7 +48,8 @@ export function AboutSection({ aboutSummary, partner }: AboutSectionProps) {
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                {`Acessar site institucional de ${partner.name}`}
+                {`Acessar site institucional de ${partner.name}`}{' '}
+                <span className="sr-only">(abre em nova aba)</span>
               </a>
             </div>
 

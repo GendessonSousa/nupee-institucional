@@ -61,7 +61,8 @@ export function Footer({ summary, contact }: FooterProps) {
                       target="_blank"
                       rel="noopener noreferrer"
                     >
-                      {contact.instagramHandle}
+                      {contact.instagramHandle}{' '}
+                      <span className="sr-only">(Instagram, abre em nova aba)</span>
                     </a>
                   </li>
                 </ul>

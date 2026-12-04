@@ -248,9 +248,9 @@ export function TeamManagement({
             aria-labelledby="deactivate-member-title"
             aria-describedby="deactivate-member-desc"
           >
-            <h3 id="deactivate-member-title" className="nupee-confirm-dialog__title">
+            <h2 id="deactivate-member-title" className="nupee-confirm-dialog__title">
               Desativar integrante?
-            </h3>
+            </h2>
             <p id="deactivate-member-desc" className="nupee-confirm-dialog__text">
               <strong>{confirmDeactivateMember.name}</strong> deixará de ser exibido no site público
               do NUPEE, mas continuará salvo no painel e poderá ser reativado quando necessário.

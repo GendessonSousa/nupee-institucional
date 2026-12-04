@@ -48,6 +48,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
+  min-width: 0;
 }
 
 .nupee-about__text {
@@ -55,6 +56,7 @@
   font-size: var(--text-base);
   line-height: var(--leading-relaxed);
   max-width: 58ch;
+  overflow-wrap: anywhere;
 }
 
 .nupee-about__partner {
@@ -64,6 +66,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+  min-width: 0;
 }
 
 .nupee-about__partner-kicker {
@@ -77,6 +80,7 @@
 .nupee-about__partner-title {
   color: var(--color-text-on-dark);
   font-size: var(--text-h3);
+  overflow-wrap: anywhere;
 }
 
 .nupee-about__partner-desc {
@@ -84,6 +88,7 @@
   font-size: var(--text-sm);
   line-height: var(--leading-relaxed);
   max-width: 56ch;
+  overflow-wrap: anywhere;
 }
 
 .nupee-about__partner-link {
@@ -94,6 +99,8 @@
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 4px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .nupee-about__partner-link:hover {

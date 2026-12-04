@@ -317,13 +317,46 @@ describe('App authentication and routing integration', () => {
     await user.clear(eyebrowInput);
     await user.type(eyebrowInput, 'NUPEE • Editado sem salvar');
 
-    // Tentativa pelo link "Ver site público" -> cancelar mantém o formulário intacto
-    await user.click(screen.getByRole('link', { name: 'Ver site público' }));
-    expect(screen.getByRole('dialog', { name: 'Descartar alterações não salvas?' })).toBeInTheDocument();
+    // Tentativa pelo link "Ver site público" -> foco inicial, trap Tab/Shift+Tab, Escape e restauração de foco
+    const publicLink = screen.getByRole('link', { name: 'Ver site público' });
+    publicLink.focus();
+    expect(publicLink).toHaveFocus();
 
-    await user.click(screen.getByRole('button', { name: 'Continuar editando' }));
+    await user.click(publicLink);
+    const discardDialog = screen.getByRole('dialog', { name: 'Descartar alterações não salvas?' });
+    expect(discardDialog).toBeInTheDocument();
+    expect(within(discardDialog).getByRole('heading', { level: 2, name: 'Descartar alterações não salvas?' })).toBeInTheDocument();
+
+    const continueBtn = within(discardDialog).getByRole('button', { name: 'Continuar editando' });
+    const leaveBtn = within(discardDialog).getByRole('button', { name: 'Sair sem salvar' });
+    expect(continueBtn).toHaveFocus();
+
+    await user.tab();
+    expect(leaveBtn).toHaveFocus();
+
+    await user.tab();
+    expect(continueBtn).toHaveFocus();
+
+    await user.tab({ shift: true });
+    expect(leaveBtn).toHaveFocus();
+
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(publicLink).toHaveFocus();
+
+    // Confirmação via botão mantém o formulário intacto após clique
+    await user.click(publicLink);
+    const secondDialog = screen.getByRole('dialog', { name: 'Descartar alterações não salvas?' });
+    await user.click(within(secondDialog).getByRole('button', { name: 'Continuar editando' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getByLabelText(/Sobretítulo de abertura/i)).toHaveValue('NUPEE • Editado sem salvar');
+
+    // Skip-link administrativo aponta para <main id="admin-main-content" tabIndex={-1}>
+    const adminSkipLink = screen.getByRole('link', { name: 'Pular para o conteúdo principal' });
+    expect(adminSkipLink).toHaveAttribute('href', '#admin-main-content');
+    const adminMain = screen.getByRole('main');
+    expect(adminMain).toHaveAttribute('id', 'admin-main-content');
+    expect(adminMain).toHaveAttribute('tabindex', '-1');
 
     // Tentativa pelo histórico do navegador -> confirmar permite sair para '/'
     await act(async () => {

@@ -37,6 +37,23 @@ function formatDisplayIndex(position: number): string {
   return String(position).padStart(2, '0');
 }
 
+function LattesLink({
+  url,
+  memberName,
+  className,
+}: {
+  url: string;
+  memberName: string;
+  className: string;
+}) {
+  return (
+    <a className={className} href={url} target="_blank" rel="noopener noreferrer">
+      Currículo Lattes{' '}
+      <span className="sr-only">{`de ${memberName} (abre em nova aba)`}</span>
+    </a>
+  );
+}
+
 function renderDirectoryPanel(
   groupKey: 'faculty' | 'students',
   copy: TeamGroupCopy,
@@ -85,14 +102,11 @@ function renderDirectoryPanel(
                 {member.role ? <span className="nupee-team__member-meta">{member.role}</span> : null}
                 {member.bio ? <p className="nupee-team__member-bio">{member.bio}</p> : null}
                 {member.links?.lattesUrl ? (
-                  <a
+                  <LattesLink
                     className="nupee-team__member-link"
-                    href={member.links.lattesUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    Currículo Lattes
-                  </a>
+                    url={member.links.lattesUrl}
+                    memberName={member.name}
+                  />
                 ) : null}
               </div>
             </li>
@@ -261,14 +275,11 @@ export function TeamSection({
                       {hasFooter ? (
                         <div className="nupee-team__lead-footer">
                           {coordinator.links?.lattesUrl ? (
-                            <a
+                            <LattesLink
                               className="nupee-team__lead-link"
-                              href={coordinator.links.lattesUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                            >
-                              Currículo Lattes
-                            </a>
+                              url={coordinator.links.lattesUrl}
+                              memberName={coordinator.name}
+                            />
                           ) : null}
                           {content.coordinatorBadge ? (
                             <span className="nupee-team__lead-tag">

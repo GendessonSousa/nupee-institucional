@@ -1,8 +1,9 @@
-import { useContext, useEffect, useState, type FormEvent } from 'react';
+import { useContext, useEffect, useRef, useState, type FormEvent } from 'react';
 import { UNSAFE_DataRouterContext, useBlocker } from 'react-router-dom';
 import { ApiError } from '../../types/api';
 import type { InstitutionalInfo } from '../../types/institutional';
 import { Button } from '../ui/Button';
+import { useDialogAccessibility } from './useDialogAccessibility';
 import '../../styles/admin.css';
 
 interface InstitutionalFormProps {
@@ -213,6 +214,7 @@ function validateFormValues(values: InstitutionalFormValues): FieldErrors {
 }
 
 function InternalNavigationBlocker({ when }: { when: boolean }) {
+  const dialogRef = useRef<HTMLDivElement | null>(null);
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
       when &&
@@ -227,19 +229,15 @@ function InternalNavigationBlocker({ when }: { when: boolean }) {
     }
   }, [when, blocker]);
 
-  useEffect(() => {
-    if (blocker.state !== 'blocked') {
-      return;
-    }
-    const resetBlocker = blocker.reset;
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') {
-        resetBlocker();
+  useDialogAccessibility({
+    isOpen: blocker.state === 'blocked',
+    dialogRef,
+    onEscape: () => {
+      if (blocker.state === 'blocked') {
+        blocker.reset();
       }
-    }
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [blocker]);
+    },
+  });
 
   if (blocker.state !== 'blocked') {
     return null;
@@ -248,15 +246,17 @@ function InternalNavigationBlocker({ when }: { when: boolean }) {
   return (
     <div className="nupee-confirm-backdrop" role="presentation">
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         className="nupee-confirm-dialog"
         role="dialog"
         aria-modal="true"
         aria-labelledby="unsaved-nav-title"
         aria-describedby="unsaved-nav-desc"
       >
-        <h3 id="unsaved-nav-title" className="nupee-confirm-dialog__title">
+        <h2 id="unsaved-nav-title" className="nupee-confirm-dialog__title">
           Descartar alterações não salvas?
-        </h3>
+        </h2>
         <p id="unsaved-nav-desc" className="nupee-confirm-dialog__text">
           Existem alterações pendentes neste formulário. Se você sair agora, as modificações não salvas serão perdidas.
         </p>

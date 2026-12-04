@@ -19,6 +19,7 @@ export const SITE_NAV_ITEMS: NavItem[] = [
 
 export function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const headerRef = useRef<HTMLElement>(null);
   const toggleButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -33,8 +34,27 @@ export function Header() {
       }
     }
 
+    function handlePointerDown(event: PointerEvent) {
+      const target = event.target as Node | null;
+      if (headerRef.current && target && !headerRef.current.contains(target)) {
+        setMenuOpen(false);
+      }
+    }
+
+    function handleResize() {
+      if (window.innerWidth >= 1024) {
+        setMenuOpen(false);
+      }
+    }
+
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    document.addEventListener('pointerdown', handlePointerDown);
+    window.addEventListener('resize', handleResize);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('pointerdown', handlePointerDown);
+      window.removeEventListener('resize', handleResize);
+    };
   }, [menuOpen]);
 
   function handleNavClick() {
@@ -42,7 +62,7 @@ export function Header() {
   }
 
   return (
-    <header className="nupee-header">
+    <header ref={headerRef} className="nupee-header">
       <Container>
         <div className="nupee-header__inner">
           <a

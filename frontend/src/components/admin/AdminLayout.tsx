@@ -26,6 +26,9 @@ export function AdminLayout() {
 
   return (
     <div className="nupee-admin-shell">
+      <a className="skip-link" href="#admin-main-content">
+        Pular para o conteúdo principal
+      </a>
       <header className="nupee-admin-header">
         <Container>
           <div className="nupee-admin-header__inner">
@@ -95,7 +98,7 @@ export function AdminLayout() {
         </Container>
       </nav>
 
-      <main className="nupee-admin-main">
+      <main id="admin-main-content" className="nupee-admin-main" tabIndex={-1}>
         <Container>
           <Outlet />
         </Container>

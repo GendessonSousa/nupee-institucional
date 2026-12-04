@@ -352,6 +352,7 @@ describe('AdminTeamPage', () => {
 
     await user.click(deactivateBtn);
     const dialog = screen.getByRole('dialog', { name: 'Desativar integrante?' });
+    expect(within(dialog).getByRole('heading', { level: 2, name: 'Desativar integrante?' })).toBeInTheDocument();
     const cancelBtn = within(dialog).getByRole('button', { name: 'Cancelar' });
     const confirmBtn = within(dialog).getByRole('button', { name: 'Confirmar desativação' });
 
